@@ -1,0 +1,91 @@
+{
+  "Dataset": {
+    "Version": 1,
+    "Kind": "generated",
+    "WealthCount": 1000000,
+    "PaymentCount": 10000,
+    "GeoCount": 10000,
+    "AccountStride": 2,
+    "WealthRecords": 1000000
+  },
+  "CoLocated": true,
+  "ServerExecutableSha256": "37A61C8ECDA074C98C2A95B9D539AC46F4EDB656B5265FC1CC54B211494F2118",
+  "Health": {
+    "build": {
+      "state": "idle"
+    },
+    "cluster_id": "7b7152a5-67aa-44d4-902c-7b0b897c0305",
+    "datasets": [
+      {
+        "contract": {
+          "id": 1,
+          "key_type": "WealthClientsKey",
+          "kind": "int64_set",
+          "name": "wealth_clients",
+          "schema_version": 1,
+          "value_type": null
+        },
+        "generation": 1,
+        "record_count": 1000000,
+        "schema_version": 1,
+        "sha256": "0b0b69f192730e305faf8bedeebbd4ae91ba30edc20b3be7451eb780a2d14242",
+        "snapshot_age_ms": 164117,
+        "snapshot_bytes": 8000128
+      },
+      {
+        "contract": {
+          "id": 2,
+          "key_type": "GeoLocationKey",
+          "kind": "spatial_set",
+          "name": "geo_locations",
+          "schema_version": 1,
+          "value_type": null
+        },
+        "generation": 1,
+        "record_count": 10000,
+        "schema_version": 1,
+        "sha256": "7f6be7739a51b0d72789f246bdba181e3aff40916873b5f9d93e6b594b620981",
+        "snapshot_age_ms": 164081,
+        "snapshot_bytes": 480128
+      },
+      {
+        "contract": {
+          "id": 3,
+          "key_type": "WealthClientsKey",
+          "kind": "fixed_map",
+          "name": "payment_frequency",
+          "schema_version": 1,
+          "value_type": "PaymentFrequencyValue"
+        },
+        "generation": 1,
+        "record_count": 10000,
+        "schema_version": 1,
+        "sha256": "100257f31fb8dfbfc34bb6bf1b8f67375bcd5baf474b8472ca341f1efb784115",
+        "snapshot_age_ms": 164089,
+        "snapshot_bytes": 440128
+      }
+    ],
+    "epoch": null,
+    "generation": 1,
+    "generation_scope": "cluster",
+    "is_leader": null,
+    "last_error": null,
+    "leader_url": null,
+    "loaded_unix_ms": 1796076835800,
+    "mapped_bytes": 8920384,
+    "mode": "standalone",
+    "mutation_available": false,
+    "node": null,
+    "source_freshness": "snapshot-age-reported",
+    "status": "ready"
+  },
+  "StartupSeconds": 0.8689353,
+  "LibrarySha256": "36F792AD33B99EF72C9BF9AF6D419F1E2140976538D29D48DD9EB22939DCDD62",
+  "ExplicitRebuildSeconds": 0.1126435,
+  "StartupPeakWorkingSetBytes": 2723840,
+  "StartupSampledPeakPrivateBytes": 483328,
+  "StartedLocal": "2026-12-01T00:16:40.0390657+02:00",
+  "ClientExecutableSha256": "16B09411FA74E1A6D6C4AAA8D840A21C20DEF65B70C17C0BAC6EE7C78C41CB33",
+  "DataBytes": 14162154.0,
+  "SnapshotRoot": "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\benchmarks\\data-sparse-1000000-10000-10000\\snapshots-v3"
+}

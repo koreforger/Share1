@@ -1,0 +1,187 @@
+- generic [ref=f1e3]:
+  - complementary [ref=f1e4]:
+    - link "D DCS CACHE CONTROL" [ref=f1e5] [cursor=pointer]:
+      - /url: /admin
+      - generic [ref=f1e6]: D
+      - generic [ref=f1e7]:
+        - text: DCS
+        - generic [ref=f1e8]: CACHE CONTROL
+    - generic [ref=f1e9]: WORKSPACE
+    - navigation "Main navigation" [ref=f1e10]:
+      - button "◫ Overview" [ref=f1e11] [cursor=pointer]:
+        - generic [ref=f1e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=f1e13] [cursor=pointer]:
+        - generic [ref=f1e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [ref=f1e15] [cursor=pointer]:
+        - generic [ref=f1e16]: ↻
+        - text: Operations
+    - generic [ref=f1e17]:
+      - text: Immutable snapshots
+      - paragraph [ref=f1e19]: Rust service · Vue 3 console
+  - main [ref=f1e20]:
+    - generic [ref=f1e21]:
+      - generic [ref=f1e22]: Workspace / Overview
+      - generic [ref=f1e23]:
+        - text: Connected
+        - generic [ref=f1e47]: Updated 1:32:17 PM
+    - generic [ref=f1e25]:
+      - generic [ref=f1e26]:
+        - generic [ref=f1e27]: SERVICE WORKSPACE
+        - heading "Cache overview" [level=1] [ref=f1e28]
+        - paragraph [ref=f1e29]: A live view of your datasets, generations and service health.
+      - button "↻ Refresh" [ref=f1e30] [cursor=pointer]
+    - generic [ref=f1e31]:
+      - generic [ref=f1e32]:
+        - strong [ref=f1e33]: synthetic-ui
+        - paragraph [ref=f1e34]: "Access: administrator · datasets 1, 2, 3"
+      - generic [ref=f1e35]:
+        - generic [ref=f1e36]: Bearer token
+        - textbox "Bearer token" [ref=f1e37]:
+          - /placeholder: Bearer token · held in memory only
+          - text: ui-fixture-only-admin
+        - button "Reconnect" [ref=f1e48] [cursor=pointer]
+        - button "Disconnect" [ref=f1e49] [cursor=pointer]
+    - status [ref=f1e50]: "Operation history unavailable: cluster authority is not initialized"
+    - generic [ref=f1e51]:
+      - article [ref=f1e52]:
+        - generic [ref=f1e53]: SERVICE STATUS
+        - generic [ref=f1e55]:
+          - text: Not ready
+          - generic [ref=f1e56]: sql-cluster
+        - paragraph [ref=f1e57]: Required data unavailable
+      - article [ref=f1e58]:
+        - generic [ref=f1e59]: ACTIVE DATASETS
+        - generic [ref=f1e60]:
+          - text: "0"
+          - generic [ref=f1e61]: datasets
+        - paragraph [ref=f1e62]: Independent snapshot generations
+      - article [ref=f1e63]:
+        - generic [ref=f1e64]: MAPPED SNAPSHOTS
+        - generic [ref=f1e65]: 0 B
+        - paragraph [ref=f1e66]: File-backed pages · shared by the OS
+    - generic [ref=f1e67]:
+      - generic [ref=f1e68]:
+        - generic [ref=f1e69]:
+          - heading "Datasets" [level=2] [ref=f1e70]
+          - paragraph [ref=f1e71]: Active generations available to this identity
+        - generic [ref=f1e72]: 0 / 3 available
+      - table [ref=f1e74]:
+        - rowgroup [ref=f1e75]:
+          - row [ref=f1e76]:
+            - columnheader "DATASET" [ref=f1e77]
+            - columnheader "RECORDS" [ref=f1e78]
+            - columnheader "ACTIVE / COMMITTED" [ref=f1e79]
+            - columnheader "SOURCE / SNAPSHOT AGE" [ref=f1e80]
+            - columnheader "STATE" [ref=f1e81]
+            - columnheader "SIZE" [ref=f1e82]
+            - columnheader "ACTIONS" [ref=f1e83]
+        - rowgroup [ref=f1e84]:
+          - row [ref=f1e85]:
+            - cell "▤ wealth_clients Schema 1 · ID 1" [ref=f1e86]:
+              - generic [ref=f1e87]:
+                - generic [ref=f1e88]: ▤
+                - generic [ref=f1e89]:
+                  - strong [ref=f1e90]: wealth_clients
+                  - generic [ref=f1e91]: Schema 1 · ID 1
+            - cell "—" [ref=f1e92]
+            - cell "— Committed unknown" [ref=f1e93]:
+              - code [ref=f1e94]: —
+              - generic [ref=f1e95]: Committed unknown
+            - cell "unknown / unknown" [ref=f1e96]
+            - cell "Unavailable Dataset unavailable · Authority unverified" [ref=f1e97]:
+              - generic [ref=f1e98]: Unavailable
+              - generic [ref=f1e99]: Dataset unavailable · Authority unverified
+            - cell "—" [ref=f1e100]
+            - cell [ref=f1e101]:
+              - button "Reload" [ref=f1e102] [cursor=pointer]
+              - button "Reset" [ref=f1e103] [cursor=pointer]
+          - row [ref=f1e104]:
+            - cell "◎ geo_locations Schema 1 · ID 2" [ref=f1e105]:
+              - generic [ref=f1e106]:
+                - generic [ref=f1e107]: ◎
+                - generic [ref=f1e108]:
+                  - strong [ref=f1e109]: geo_locations
+                  - generic [ref=f1e110]: Schema 1 · ID 2
+            - cell "—" [ref=f1e111]
+            - cell "— Committed unknown" [ref=f1e112]:
+              - code [ref=f1e113]: —
+              - generic [ref=f1e114]: Committed unknown
+            - cell "unknown / unknown" [ref=f1e115]
+            - cell "Unavailable Dataset unavailable · Authority unverified" [ref=f1e116]:
+              - generic [ref=f1e117]: Unavailable
+              - generic [ref=f1e118]: Dataset unavailable · Authority unverified
+            - cell "—" [ref=f1e119]
+            - cell [ref=f1e120]:
+              - button "Reload" [ref=f1e121] [cursor=pointer]
+              - button "Reset" [ref=f1e122] [cursor=pointer]
+          - row [ref=f1e123]:
+            - cell "▤ payment_frequency Schema 1 · ID 3" [ref=f1e124]:
+              - generic [ref=f1e125]:
+                - generic [ref=f1e126]: ▤
+                - generic [ref=f1e127]:
+                  - strong [ref=f1e128]: payment_frequency
+                  - generic [ref=f1e129]: Schema 1 · ID 3
+            - cell "—" [ref=f1e130]
+            - cell "— Committed unknown" [ref=f1e131]:
+              - code [ref=f1e132]: —
+              - generic [ref=f1e133]: Committed unknown
+            - cell "unknown / unknown" [ref=f1e134]
+            - cell "Unavailable Dataset unavailable · Authority unverified" [ref=f1e135]:
+              - generic [ref=f1e136]: Unavailable
+              - generic [ref=f1e137]: Dataset unavailable · Authority unverified
+            - cell "—" [ref=f1e138]
+            - cell [ref=f1e139]:
+              - button "Reload" [ref=f1e140] [cursor=pointer]
+              - button "Reset" [ref=f1e141] [cursor=pointer]
+      - generic [ref=f1e142]: Refresh and reset rebuild from the source. Reads continue on the last good snapshot until activation.
+    - generic [ref=f1e143]:
+      - generic [ref=f1e144]:
+        - generic [ref=f1e145]:
+          - generic [ref=f1e146]:
+            - heading "Authority & freshness" [level=2] [ref=f1e147]
+            - paragraph [ref=f1e148]: Identity and publication state
+          - generic [ref=f1e149]: Follower
+        - generic [ref=f1e150]:
+          - generic [ref=f1e151]:
+            - term [ref=f1e152]: Cluster identity
+            - definition [ref=f1e153]: Unknown until authority is established
+          - generic [ref=f1e154]:
+            - term [ref=f1e155]: Node
+            - definition [ref=f1e156]: cache-local
+          - generic [ref=f1e157]:
+            - term [ref=f1e158]: Epoch / generation
+            - definition [ref=f1e159]: 0 / 0
+          - generic [ref=f1e160]:
+            - term [ref=f1e161]: Metadata verification
+            - definition [ref=f1e162]: Unverified · unknown
+          - generic [ref=f1e163]:
+            - term [ref=f1e164]: SQL mutations
+            - definition [ref=f1e165]: Unavailable
+          - generic [ref=f1e166]:
+            - term [ref=f1e167]: Build
+            - definition [ref=f1e168]: "{\"state\":\"idle\"}"
+        - paragraph [ref=f1e169]: SQL authority unavailable; writes suspended
+      - generic [ref=f1e170]:
+        - generic [ref=f1e171]:
+          - generic [ref=f1e172]:
+            - heading "Server memory" [level=2] [ref=f1e173]
+            - paragraph [ref=f1e174]: Native process counters
+          - generic [ref=f1e175]: LIVE
+        - generic [ref=f1e176]:
+          - generic [ref=f1e177]:
+            - term [ref=f1e178]: Working set
+            - definition [ref=f1e179]: 16.5 MiB
+          - generic [ref=f1e180]:
+            - term [ref=f1e181]: Private commit
+            - definition [ref=f1e182]: 3.3 MiB
+          - generic [ref=f1e183]:
+            - term [ref=f1e184]: Host available
+            - definition [ref=f1e185]: 13,344.1 MiB
+        - generic [ref=f1e186]: Mapped pages can appear in several working sets. Private commit is the better measure of per-process allocation.
+    - generic [ref=f1e44]:
+      - text: DCS CACHE
+      - generic [ref=f1e45]: Snapshot-backed lookups. Independently refreshed datasets.
+      - link "Liveness ↗" [ref=f1e46] [cursor=pointer]:
+        - /url: /health/live

@@ -1,0 +1,1 @@
+-- Retired development bootstrap. Use scripts/initialize-sql.ps1 for Docker development.\r\n-- Production: scripts/apply-sql-migrations.ps1 against an already provisioned database.\r\nTHROW 51090, 'Retired bootstrap: use the versioned migration runner', 1;\r\n

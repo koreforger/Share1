@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseBridge 3NF — Rust Kafka → SQL Server Ingestion Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slatebg: '#090d16',
+            panel: '#0f1623',
+            panel2: '#141d2e',
+            borderline: '#1e2a3f',
+            accent: '#38bdf8',
+            rust: '#f97316',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b101b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #23314a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334669;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+    .code-editor {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      tab-size: 2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slatebg text-slate-200 selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast Notification Container (replaces native alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Pending Restart Banner -->
+  <div id="restart-banner" class="hidden bg-amber-500/10 border-b border-amber-500/30 text-amber-200 px-4 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-xs font-semibold">!</span>
+        <span>
+          <strong class="font-semibold text-amber-100">Configuration staged on disk:</strong>
+          <span id="restart-reason-text" class="text-amber-200/90">Mapping or runtime settings updated. Restart required to apply worker/writer changes.</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-restart-service" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          Simulate Service Restart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-[#0b101b]/95 backdrop-blur border-b border-borderline">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand + Rust Service Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500/20 via-sky-500/15 to-indigo-500/20 border border-orange-500/40 flex items-center justify-center shrink-0">
+          <!-- Inline SVG Gear/Pipeline Icon -->
+          <svg class="w-5 h-5 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h10m-10 6h16"/>
+            <circle cx="18" cy="12" r="2.5" class="fill-sky-400/20 stroke-sky-400"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-white text-base sm:text-lg">PulseBridge <span class="text-orange-400 font-mono text-sm">3NF</span></span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800/90 text-slate-300 border border-slate-700/80">
+              rust 1.83 • tokio • tiberius
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono truncate">
+            <span id="header-instance-id">node-euw1-01</span>
+            <span>•</span>
+            <span id="header-uptime">up 02h 14m 08s</span>
+            <span class="hidden sm:inline">•</span>
+            <span id="header-kafka-topic" class="hidden sm:inline text-sky-400/90">topic: txn.events.raw</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary View Switcher -->
+      <nav class="flex items-center gap-1 bg-panel p-1 rounded-xl border border-borderline">
+        <button data-view="overview" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button data-view="mappings" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+          <span>Mappings</span>
+          <span id="override-count-badge" class="hidden sm:inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+        </button>
+        <button data-view="runtime" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Runtime</span>
+        </button>
+      </nav>
+
+      <!-- Live Simulation & Quick Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle-sim" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35">
+          <span id="sim-dot" class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+          <span id="sim-label">Live Stream: ON</span>
+        </button>
+        <button id="btn-force-flush" title="Force immediate microbatch flush on single SQL writer" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-medium bg-panel hover:bg-panel2 text-slate-300 border border-borderline transition items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Flush Now
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- =========================================================
+         VIEW 1: OVERVIEW & LIVE TELEMETRY DASHBOARD
+    ========================================================== -->
+    <section id="view-overview" class="space-y-6">
+
+      <!-- Top KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <!-- KPI 1: Kafka Throughput -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Kafka Throughput</span>
+            <span class="font-mono text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">rdkafka</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-msg-rate">0</div>
+            <span class="text-xs text-slate-400 font-mono">msg/s</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Total consumed</span>
+            <span id="kpi-total-msgs" class="text-slate-200 tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: DoNotStore Ignored -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">DoNotStore Ignored</span>
+            <span class="font-mono text-purple-300 bg-purple-500/10 px-1.5 py-0.5 rounded border border-purple-500/20">PRE-FILTER</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-dns-pct">0.0%</div>
+            <span class="text-xs text-slate-400 font-mono">dropped</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Skipped records</span>
+            <span id="kpi-dns-count" class="text-purple-300 tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Microbatch Flush Rate -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Microbatch Flushes</span>
+            <span class="font-mono text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">TVP BATCH</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-flush-rate">0.0</div>
+            <span class="text-xs text-slate-400 font-mono">batches/s</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Avg rows / batch</span>
+            <span id="kpi-avg-batch" class="text-emerald-300 tabular-nums">0.0</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Single-Writer SQL Latency -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Single Writer SQL</span>
+            <span class="font-mono text-orange-300 bg-orange-500/10 px-1.5 py-0.5 rounded border border-orange-500/20">1 WRITER</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-sql-ms">0.0</div>
+            <span class="text-xs text-slate-400 font-mono">ms / sp</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Writer queue depth</span>
+            <span id="kpi-writer-q" class="text-slate-200 tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- KPI 5: Global Monotonic i64 Key -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between sm:col-span-2 xl:col-span-1">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Global i64 Key</span>
+            <span id="kpi-key-mode-pill" class="font-mono text-sky-300 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">ATOMIC_I64</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-xl font-bold text-white tabular-nums font-mono truncate" id="kpi-current-key">900000000000000</div>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Block remaining</span>
+            <span id="kpi-block-rem" class="text-sky-300 tabular-nums">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline Topology & Single SQL Writer Row -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- Pipeline & Concurrency Topology (7 cols) -->
+        <div class="xl:col-span-7 bg-panel border border-borderline rounded-2xl p-5 flex flex-col justify-between space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold text-white">Pipeline & Concurrency Topology</h2>
+              <p class="text-xs text-slate-400">Bounded channels enforce backpressure across configurable consumer/worker pools into a single sequential SQL writer.</p>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-panel2 border border-borderline text-slate-300">
+              3NF Fan-Out: <span id="topo-3nf-rows-s" class="text-sky-400 font-semibold tabular-nums">0</span> rows/s
+            </span>
+          </div>
+
+          <!-- Visual Pipeline Flow -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch">
+            <!-- Stage 1: Kafka Consumers -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-sky-400 font-semibold">1. Consumers</span>
+                  <span class="text-xs font-mono text-white font-semibold tabular-nums" id="topo-consumers">4 thd</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">rdkafka poll loops; offset safe on flush.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-borderline/70 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Ch 1→2 Q:</span>
+                  <span id="q-raw" class="text-slate-200 tabular-nums">0 / 4096</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage 2: DoNotStore Gate -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-purple-400 font-semibold">2. DoNotStore</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300">GATE</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Immediate drop when flag is <code class="text-slate-300">true</code>.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-borderline/70 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Dropped:</span>
+                  <span id="topo-dropped" class="text-purple-300 tabular-nums">0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage 3: Processing Workers -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-indigo-400 font-semibold">3. Workers</span>
+                  <span class="text-xs font-mono text-white font-semibold tabular-nums" id="topo-workers">16 thd</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Fixed fast-path & dynamic 3NF + i64 keys.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-borderline/70 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Ch 3→4 Q:</span>
+                  <span id="q-batch" class="text-slate-200 tabular-nums">0 / 2048</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage 4: Single SQL Writer -->
+            <div class="bg-gradient-to-b from-orange-500/10 to-panel2 border border-orange-500/35 rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-orange-400 font-semibold">4. SQL Writer</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-200 border border-orange-500/30">SINGLE</span>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-1">1 dedicated writer • sequential TVP procs.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-orange-500/20 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Locks:</span>
+                  <span class="text-emerald-300">0 concurrent</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Microbatch Buffer & Flush Trigger Gauge -->
+          <div class="bg-panel2/80 border border-borderline rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-white">Single-Writer Microbatch Accumulator</span>
+                <span id="writer-state-badge" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  ACCUMULATING
+                </span>
+              </div>
+              <div class="font-mono text-[11px] text-slate-400 tabular-nums">
+                Target: <strong id="cfg-min-batch-label" class="text-slate-200">250</strong> rows or <strong id="cfg-max-wait-label" class="text-slate-200">120</strong> ms
+              </div>
+            </div>
+
+            <!-- Batch Size Progress -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span class="text-slate-400">Buffered Batch Rows</span>
+                <span id="batch-fill-text" class="text-sky-300 tabular-nums">0 / 250 (0%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-borderline">
+                <div id="batch-size-bar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Timer Progress -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span class="text-slate-400">Batch Dwell Timer</span>
+                <span id="batch-timer-text" class="text-amber-300 tabular-nums">0 ms / 120 ms</span>
+              </div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-borderline">
+                <div id="batch-timer-bar" class="h-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Flush Reason Breakdown -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono text-slate-400">
+              <div>Flush triggers: <span class="text-sky-300 tabular-nums" id="flush-reason-size">0</span> by size • <span class="text-amber-300 tabular-nums" id="flush-reason-timer">0</span> by timer</div>
+              <div>Last SP: <span id="last-sp-name" class="text-slate-200">usp_IngestPaymentGraph</span> (<span id="last-sp-rows" class="text-emerald-300">0</span> rows)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key Generator Status Card (5 cols) -->
+        <div class="xl:col-span-5 bg-panel border border-borderline rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold text-white">Global Monotonic <code class="text-sky-400 font-mono text-sm">bigint</code> (<code class="text-orange-400 font-mono text-sm">i64</code>) Key Generator</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Keys are generated in Rust (never DB IDENTITY) and remain unique across all 3NF tables with monotonic gaps.</p>
+              </div>
+            </div>
+
+            <!-- Mode Selector / Emergency Switch -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-slate-300">Key Dispenser Mode</span>
+                <span id="key-dispenser-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                  PRIMARY: IN-MEMORY ATOMIC_I64
+                </span>
+              </div>
+              <p id="key-mode-desc" class="text-[11px] text-slate-400 leading-relaxed">
+                Lock-free <code class="text-slate-300">AtomicI64</code> stepping through a pre-reserved 100,000-key block. Zero SQL round-trips during normal ingestion.
+              </p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="btn-toggle-key-mode" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition border flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-500/35">
+                  Switch to Emergency SQL Block Mode
+                </button>
+                <button id="btn-reserve-block" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-panel hover:bg-slate-800 text-slate-200 border border-borderline transition">
+                  Reserve New Block
+                </button>
+              </div>
+            </div>
+
+            <!-- Key Telemetry Readout -->
+            <div class="grid grid-cols-2 gap-2.5 font-mono text-xs">
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">Latest Issued i64</div>
+                <div id="key-latest-val" class="text-sm font-semibold text-white mt-1 tabular-nums truncate">900000000000000</div>
+              </div>
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">Current Block End</div>
+                <div id="key-block-end" class="text-sm font-semibold text-sky-300 mt-1 tabular-nums truncate">900000000100000</div>
+              </div>
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">SQL Dispenser Source</div>
+                <div id="key-sql-source" class="text-xs font-medium text-slate-200 mt-1 truncate">dbo.KeyBlockSeq (IDENTITY)</div>
+              </div>
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">Blocks Reserved</div>
+                <div id="key-blocks-count" class="text-sm font-semibold text-emerald-300 mt-1 tabular-nums">1</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sample Cross-Table Keys Preview -->
+          <div class="bg-[#0a0f1a] border border-borderline rounded-xl p-3">
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1.5">
+              <span>Cross-Table Monotonic Sample (Shared Key Space)</span>
+              <span class="text-emerald-400">strictly ↑ w/ gaps</span>
+            </div>
+            <div id="recent-keys-strip" class="flex flex-wrap gap-1.5 font-mono text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Activity / Flush & Event Log Stream -->
+      <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Live Ingestion & Single-Writer Event Stream</h2>
+            <p class="text-xs text-slate-400">Real-time view of microbatch TVP stored-proc flushes, <code class="text-slate-300">DoNotStore</code> drops, dynamic overrides, and key block events.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-log-filter="ALL" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30">ALL</button>
+            <button data-log-filter="BATCH" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">BATCH</button>
+            <button data-log-filter="DNS" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">DoNotStore</button>
+            <button data-log-filter="OVERRIDE" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">OVERRIDE</button>
+            <button data-log-filter="KEY" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">KEY</button>
+            <button id="btn-clear-logs" class="px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-rose-300 bg-panel2 border border-borderline ml-1">Clear</button>
+          </div>
+        </div>
+
+        <div id="event-log-list" class="bg-[#080c14] border border-borderline rounded-xl divide-y divide-borderline/60 max-h-[340px] overflow-y-auto font-mono text-xs"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: MESSAGE TYPES & DYNAMIC MAPPINGS MANAGER
+    ========================================================== -->
+    <section id="view-mappings" class="hidden space-y-6">
+
+      <!-- Top Bar: Search, Filter, New Type -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-panel border border-borderline rounded-2xl p-4">
+        <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
+          <div class="relative flex-1 min-w-[220px] max-w-md">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="mapping-search" type="text" placeholder="Filter message types, stored procs, or TVPs..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <select id="mapping-mode-filter" class="px-3 py-2 rounded-xl bg-panel2 border border-borderline text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+            <option value="ALL">All Execution Modes</option>
+            <option value="fixed">Fixed Fast-Path Only</option>
+            <option value="dynamic">Dynamic Mapping / Override</option>
+          </select>
+        </div>
+
+        <button id="btn-new-mapping" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition flex items-center gap-2 shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Message Type
+        </button>
+      </div>
+
+      <!-- Split Grid: Message Types Table (5 cols) + Mapping Editor & Dry-Run Tester (7 cols) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Message Types List -->
+        <div class="xl:col-span-5 bg-panel border border-borderline rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-borderline flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Configured Message Types</span>
+            <span id="mapping-total-count" class="text-xs font-mono text-slate-400 tabular-nums">0 types</span>
+          </div>
+          <div id="mapping-list" class="divide-y divide-borderline/80 max-h-[760px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Right: Mapping Editor + Live Dry-Run Payload Tester -->
+        <div class="xl:col-span-7 space-y-6">
+
+          <!-- Editor Card -->
+          <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline pb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="editor-title" class="text-base font-bold text-white font-mono">CardTransaction.v2</h2>
+                  <span id="editor-mode-pill" class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">FIXED FAST-PATH</span>
+                </div>
+                <p id="editor-subtitle" class="text-xs text-slate-400 mt-0.5">Edit extraction rules, 3NF nested array fan-out, TVP targets, or toggle dynamic override.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-delete-mapping" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300 hover:bg-rose-500/15 border border-rose-500/30 transition">
+                  Delete
+                </button>
+                <button id="btn-save-mapping" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-sm">
+                  Save Config to Disk
+                </button>
+              </div>
+            </div>
+
+            <!-- Form Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Message Type Attribute (`type`)</label>
+                <input id="edit-type-name" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Execution Mode</label>
+                <select id="edit-exec-mode" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm text-white focus:outline-none focus:border-sky-500">
+                  <option value="fixed">Fixed Rust Struct (Fast-Path)</option>
+                  <option value="dynamic">Dynamic Config Rules (JSONPath → 3NF)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">DoNotStore Flag Path</label>
+                <input id="edit-dns-path" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-slate-200 focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Target SQL Stored Procedure</label>
+                <input id="edit-stored-proc" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-emerald-300 focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+
+            <!-- Dynamic Override Helper Notice -->
+            <div id="fixed-override-callout" class="bg-panel2/90 border border-borderline rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="text-slate-300">
+                <span class="font-semibold text-white">Production Hot-Override:</span>
+                Even when a fixed Rust struct exists, switching to <code class="text-amber-300">Dynamic Config Rules</code> lets you adapt to an upstream payload change immediately without recompiling.
+              </div>
+              <button id="btn-quick-override" class="px-3 py-1 rounded-lg font-mono text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 transition shrink-0">
+                Toggle Override
+              </button>
+            </div>
+
+            <!-- 3NF Target Mappings & JSONPath Extraction Rules (JSON editor for clarity & power) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-medium text-slate-300">3NF Target Tables, TVPs & JSONPath Extraction Rules (JSON)</label>
+                <button id="btn-format-rules" type="button" class="text-[11px] font-mono text-sky-400 hover:text-sky-300">Format JSON</button>
+              </div>
+              <textarea id="edit-rules-json" rows="12" class="w-full px-3.5 py-2.5 rounded-xl bg-[#080c14] border border-borderline text-slate-200 code-editor focus:outline-none focus:border-sky-500"></textarea>
+              <p id="rules-validation-msg" class="text-[11px] font-mono text-slate-400 mt-1.5">
+                Defines root & nested array sources (e.g. <code class="text-slate-300">$.payments[*]</code>), TVP type names, and column extraction paths.
+              </p>
+            </div>
+          </div>
+
+          <!-- Live Dry-Run Payload Tester -->
+          <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-semibold text-white">Dry-Run Payload Transform & 3NF Preview</h3>
+                <p class="text-xs text-slate-400">Test sample JSON payloads (including nested arrays or <code class="text-slate-300">doNotStore: true</code>) against the active rules without writing to SQL.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btn-sample-nested" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-panel2 hover:bg-slate-800 text-sky-300 border border-borderline">Sample: Nested 3NF</button>
+                <button id="btn-sample-dns" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-panel2 hover:bg-slate-800 text-purple-300 border border-borderline">Sample: DoNotStore=true</button>
+                <button id="btn-run-dry-run" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+                  Test Transform
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1.5">Input Kafka JSON Payload</label>
+                <textarea id="dryrun-input" rows="11" class="w-full px-3 py-2.5 rounded-xl bg-[#080c14] border border-borderline text-emerald-200 code-editor focus:outline-none focus:border-sky-500"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1.5">Output: 3NF Rows + Assigned i64 Keys + TVPs</label>
+                <pre id="dryrun-output" class="w-full h-[268px] overflow-auto px-3 py-2.5 rounded-xl bg-[#080c14] border border-borderline text-sky-200 code-editor"></pre>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: RUNTIME & THREADING CONFIG
+    ========================================================== -->
+    <section id="view-runtime" class="hidden space-y-6">
+      <form id="runtime-config-form" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Card 1: Kafka Consumers, Worker Pool & Bounded Channels -->
+        <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+          <div class="border-b border-borderline pb-3">
+            <h2 class="text-base font-semibold text-white">Kafka Consumers, Worker Pool & Channels</h2>
+            <p class="text-xs text-slate-400">Configure thread/task counts and bounded channel capacities for backpressure control.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Kafka Consumer Threads (1–16)</label>
+              <input id="cfg-consumers" type="number" min="1" max="16" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Processing Worker Threads (1–64)</label>
+              <input id="cfg-workers" type="number" min="1" max="64" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Raw Message Channel Capacity</label>
+              <input id="cfg-raw-cap" type="number" min="64" max="262144" step="64" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Writer Batch Channel Capacity</label>
+              <input id="cfg-batch-cap" type="number" min="64" max="131072" step="64" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-300 mb-1">Kafka Topic & Consumer Group</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="cfg-topic" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-sky-300 focus:outline-none focus:border-sky-500" />
+                <input id="cfg-group" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-slate-200 focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Single SQL Writer Microbatch & Key Dispenser -->
+        <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+          <div class="border-b border-borderline pb-3">
+            <h2 class="text-base font-semibold text-white">Single SQL Writer & Key Generator</h2>
+            <p class="text-xs text-slate-400">Sequential 1-writer TVP microbatch thresholds and monotonic <code class="text-slate-300">i64</code> block allocation.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Min Batch Size (rows)</label>
+              <input id="cfg-min-batch" type="number" min="1" max="50000" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Max Batch Wait Time (ms)</label>
+              <input id="cfg-max-wait" type="number" min="10" max="60000" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Key Generator Mode</label>
+              <select id="cfg-key-mode" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="in_memory_block">Primary: In-Memory Block (AtomicI64)</option>
+                <option value="sql_emergency_block">Emergency: SQL Identity/Sequence Block</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Key Block Reservation Size</label>
+              <input id="cfg-block-size" type="number" min="100" max="10000000" step="100" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-300 mb-1">SQL Server Connection String (tiberius TDS — Single Writer)</label>
+              <input id="cfg-sql-conn" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-xs font-mono text-emerald-300 focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-borderline flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-400">
+              Saves to <code class="text-slate-300 font-mono">/etc/pulsebridge/runtime.toml</code> • Restart required to rebind threads/SQL.
+            </span>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition shadow-sm">
+              Save Runtime Config
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       MOCK API & APPLICATION LOGIC
+  ========================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      // -----------------------------------------------------------
+      // 1. REALISTIC MOCK STATE STORE & SIMULATED BACKEND API
+      // -----------------------------------------------------------
+      const initialMappings = [
+        {
+          id: "card-tx-v2",
+          type: "CardTransaction.v2",
+          description: "Card authorization & settlement graph with nested split payments and beneficiaries.",
+          hasFixedStruct: true,
+          mode: "fixed", // 'fixed' | 'dynamic'
+          doNotStorePath: "$.doNotStore",
+          storedProc: "dbo.usp_IngestPaymentGraph",
+          rules: {
+            entities: [
+              {
+                table: "dbo.Transactions",
+                tvpType: "dbo.TransactionTvp",
+                source: "$",
+                assignKeyAs: "transaction_id",
+                columns: {
+                  transaction_id: "@key:transaction_id",
+                  external_txn_id: "$.transactionId",
+                  currency: "$.currency",
+                  gross_amount: "$.amount",
+                  occurred_at: "$.timestamp"
+                }
+              },
+              {
+                table: "dbo.Payments",
+                tvpType: "dbo.PaymentTvp",
+                source: "$.payments[*]",
+                parentKeyRef: "transaction_id",
+                assignKeyAs: "payment_id",
+                columns: {
+                  payment_id: "@key:payment_id",
+                  transaction_id: "@parent:transaction_id",
+                  external_payment_id: "$.paymentId",
+                  rail: "$.rail",
+                  amount: "$.amount"
+                }
+              },
+              {
+                table: "dbo.Beneficiaries",
+                tvpType: "dbo.BeneficiaryTvp",
+                source: "$.payments[*].beneficiaries[*]",
+                parentKeyRef: "payment_id",
+                assignKeyAs: "beneficiary_id",
+                columns: {
+                  beneficiary_id: "@key:beneficiary_id",
+                  payment_id: "@parent:payment_id",
+                  account_token: "$.accountToken",
+                  share_amount: "$.shareAmount"
+                }
+              }
+            ]
+          }
+        },
+        {
+          id: "wire-transfer-v1",
+          type: "WireTransfer.v1",
+          description: "High-value SWIFT/Fedwire transfer with intermediary & beneficiary details.",
+          hasFixedStruct: true,
+          mode: "dynamic", // Temporarily overridden in production
+          doNotStorePath: "$.doNotStore",
+          storedProc: "dbo.usp_IngestWireTransfer",
+          rules: {
+            entities: [
+              {
+                table: "dbo.WireTransfers",
+                tvpType: "dbo.WireTransferTvp",
+                source: "$",
+                assignKeyAs: "wire_id",
+                columns: {
+                  wire_id: "@key:wire_id",
+                  reference: "$.wireRef",
+                  swift_bic: "$.routing.bic",
+                  amount: "$.amount"
+                }
+              },
+              {
+                table: "dbo.Beneficiaries",
+                tvpType: "dbo.BeneficiaryTvp",
+                source: "$.beneficiaries[*]",
+                parentKeyRef: "wire_id",
+                assignKeyAs: "beneficiary_id",
+                columns: {
+                  beneficiary_id: "@key:beneficiary_id",
+                  wire_id: "@parent:wire_id",
+                  account_token: "$.ibanOrAccount",
+                  share_amount: "$.amount"
+                }
+              }
+            ]
+          }
+        },
+        {
+          id: "merchant-settle-v3",
+          type: "MerchantSettlement.v3",
+          description: "Daily merchant batch payout header and line-item ledger entries.",
+          hasFixedStruct: true,
+          mode: "fixed",
+          doNotStorePath: "$.doNotStore",
+          storedProc: "dbo.usp_IngestSettlement",
+          rules: {
+            entities: [
+              {
+                table: "dbo.Settlements",
+                tvpType: "dbo.SettlementTvp",
+                source: "$",
+                assignKeyAs: "settlement_id",
+                columns: {
+                  settlement_id: "@key:settlement_id",
+                  merchant_code: "$.merchantCode",
+                  total_payout: "$.totalPayout"
+                }
+              }
+            ]
+          }
+        },
+        {
+          id: "fx-quote-v1",
+          type: "FxQuoteEvent.v1",
+          description: "FX indicative rate ticks; frequently marked DoNotStore=true for non-booked ticks.",
+          hasFixedStruct: false,
+          mode: "dynamic",
+          doNotStorePath: "$.doNotStore",
+          storedProc: "dbo.usp_IngestFxTicks",
+          rules: {
+            entities: [
+              {
+                table: "dbo.FxRates",
+                tvpType: "dbo.FxRateTvp",
+                source: "$",
+                assignKeyAs: "fx_rate_id",
+                columns: {
+                  fx_rate_id: "@key:fx_rate_id",
+                  pair: "$.pair",
+                  rate: "$.rate"
+                }
+              }
+            ]
+          }
+        },
+        {
+          id: "audit-heartbeat-v1",
+          type: "AuditHeartbeat.v1",
+          description: "Control-plane heartbeat event; typically filtered out via DoNotStore=true.",
+          hasFixedStruct: false,
+          mode: "dynamic",
+          doNotStorePath: "$.doNotStore",
+          storedProc: "dbo.usp_IngestAuditEvent",
+          rules: {
+            entities: [
+              {
+                table: "dbo.AuditLog",
+                tvpType: "dbo.AuditEventTvp",
+                source: "$",
+                assignKeyAs: "audit_id",
+                columns: {
+                  audit_id: "@key:audit_id",
+                  source_service: "$.producer"
+                }
+              }
+            ]
+          }
+        }
+      ];
+
+      const state = {
+        activeView: "overview",
+        simRunning: true,
+        uptimeSeconds: 8048,
+        logFilter: "ALL",
+        restartPending: false,
+        restartReason: "",
+        runtime: {
+          consumers: 4,
+          workers: 16,
+          rawChannelCap: 4096,
+          batchChannelCap: 2048,
+          topic: "txn.events.raw",
+          consumerGroup: "pulsebridge-3nf-prod",
+          minBatchSize: 250,
+          maxBatchWaitMs: 120,
+          keyMode: "in_memory_block", // 'in_memory_block' | 'sql_emergency_block'
+          keyBlockSize: 100000,
+          sqlConnString: "Server=sql-3nf-primary.internal,1433;Database=Ledger3NF;User Id=pb_writer;TrustServerCertificate=true;"
+        },
+        keyGen: {
+          currentKey: 900000000042810n,
+          blockEnd: 900000000100000n,
+          blocksReserved: 1,
+          recentKeys: [900000000042805n, 900000000042807n, 900000000042808n, 900000000042810n]
+        },
+        metrics: {
+          msgRate: 4820,
+          totalMsgs: 14892340,
+          droppedMsgs: 2941810,
+          flushRate: 19.4,
+          avgBatchSize: 198.6,
+          sqlLatencyMs: 6.8,
+          writerQueueDepth: 3,
+          rawQueueDepth: 148,
+          batchQueueDepth: 4,
+          currentBatchRows: 84,
+          currentBatchAgeMs: 38,
+          flushesBySize: 1420,
+          flushesByTimer: 892,
+          lastSpName: "dbo.usp_IngestPaymentGraph",
+          lastSpRows: 254,
+          rowsPerSec3nf: 11460
+        },
+        mappings: JSON.parse(JSON.stringify(initialMappings)),
+        selectedMappingId: "card-tx-v2",
+        logs: []
+      };
+
+      // Seed initial realistic logs
+      function seedLogs() {
+        const now = new Date();
+        const fmtTime = (offsetSec) => {
+          const d = new Date(now.getTime() - offsetSec * 1000);
+          return d.toISOString().replace("T", " ").slice(0, 23);
+        };
+        state.logs = [
+          { ts: fmtTime(6), cat: "OVERRIDE", level: "WARN", msg: "WireTransfer.v1 executing via DYNAMIC OVERRIDE rules (fixed struct bypassed for urgent schema rollout)" },
+          { ts: fmtTime(4), cat: "KEY", level: "INFO", msg: "Reserved i64 key block [900000000000001 .. 900000000100000] (size=100,000, source=InMemoryAtomicI64)" },
+          { ts: fmtTime(2), cat: "BATCH", level: "INFO", msg: "SingleWriter flushed 252 3NF rows (txns=84, payments=112, beneficiaries=56) via dbo.usp_IngestPaymentGraph [trigger=SIZE, elapsed=6.4ms]" },
+          { ts: fmtTime(1), cat: "DNS", level: "INFO", msg: "Pre-filter skipped 312 messages with doNotStore=true (AuditHeartbeat.v1, FxQuoteEvent.v1)" },
+          { ts: fmtTime(0), cat: "BATCH", level: "INFO", msg: "SingleWriter flushed 176 3NF rows via dbo.usp_IngestWireTransfer [trigger=TIMER@120ms, elapsed=7.1ms]" }
+        ];
+      }
+      seedLogs();
+
+      // Mock REST-like API layer over in-memory state
+      const MockApi = {
+        getStateSnapshot() {
+          return {
+            runtime: { ...state.runtime },
+            keyGen: {
+              ...state.keyGen,
+              currentKeyStr: state.keyGen.currentKey.toString(),
+              blockEndStr: state.keyGen.blockEnd.toString(),
+              remainingInBlock: (state.keyGen.blockEnd - state.keyGen.currentKey).toString(),
+              recentKeysStr: state.keyGen.recentKeys.map((k) => k.toString())
+            },
+            metrics: { ...state.metrics },
+            mappings: JSON.parse(JSON.stringify(state.mappings)),
+            restartPending: state.restartPending,
+            restartReason: state.restartReason
+          };
+        },
+        nextMonotonicKey(count = 1) {
+          let rem = state.keyGen.blockEnd - state.keyGen.currentKey;
+          if (rem < BigInt(count)) {
+            this.reserveKeyBlock("auto-exhaustion");
+          }
+          // Add realistic monotonic gap (1..3 step) across shared DB key space
+          const gap = BigInt(1 + ((Number(state.keyGen.currentKey % 3n))));
+          state.keyGen.currentKey += gap;
+          state.keyGen.recentKeys.push(state.keyGen.currentKey);
+          if (state.keyGen.recentKeys.length > 8) {
+            state.keyGen.recentKeys.shift();
+          }
+          return state.keyGen.currentKey;
+        },
+        reserveKeyBlock(reason = "manual") {
+          const blockSize = BigInt(Math.max(100, Number(state.runtime.keyBlockSize) || 100000));
+          const jump = BigInt(Math.floor(Math.random() * 50) + 1);
+          const start = state.keyGen.currentKey + jump;
+          const end = start + blockSize;
+          state.keyGen.currentKey = start;
+          state.keyGen.blockEnd = end;
+          state.keyGen.blocksReserved += 1;
+          const sourceLabel = state.runtime.keyMode === "sql_emergency_block"
+            ? "SQL dbo.KeyBlockDispenser (IDENTITY/SEQ)"
+            : "In-Memory AtomicI64 Block";
+          pushLog(
+            "KEY",
+            state.runtime.keyMode === "sql_emergency_block" ? "WARN" : "INFO",
+            `Reserved i64 block [${start.toString()} .. ${end.toString()}] (size=${blockSize.toString()}, mode=${sourceLabel}, reason=${reason})`
+          );
+        },
+        toggleKeyMode() {
+          if (state.runtime.keyMode === "in_memory_block") {
+            state.runtime.keyMode = "sql_emergency_block";
+            this.reserveKeyBlock("emergency-sql-failover");
+            markRestartNeeded("Switched Key Generator to Emergency Multi-Instance SQL Block mode.");
+            showToast("Emergency SQL Block Mode enabled (staged for restart)", "warn");
+          } else {
+            state.runtime.keyMode = "in_memory_block";
+            this.reserveKeyBlock("primary-in-memory-restore");
+            markRestartNeeded("Restored Key Generator to Primary In-Memory AtomicI64 Block mode.");
+            showToast("Primary In-Memory AtomicI64 Mode selected", "info");
+          }
+        },
+        upsertMapping(mappingObj, isNew = false) {
+          const idx = state.mappings.findIndex((m) => m.id === mappingObj.id);
+          if (idx >= 0) {
+            state.mappings[idx] = mappingObj;
+          } else {
+            state.mappings.push(mappingObj);
+          }
+          state.selectedMappingId = mappingObj.id;
+          markRestartNeeded(`${isNew ? "Created" : "Updated"} mapping "${mappingObj.type}" in config files.`);
+          pushLog("OVERRIDE", "INFO", `Config saved: type=${mappingObj.type} mode=${mappingObj.mode.toUpperCase()} sp=${mappingObj.storedProc}`);
+          showToast(`Saved "${mappingObj.type}" to config`, "success");
+        },
+        deleteMapping(id) {
+          if (state.mappings.length <= 1) {
+            showToast("At least one message type must remain configured", "warn");
+            return false;
+          }
+          const target = state.mappings.find((m) => m.id === id);
+          state.mappings = state.mappings.filter((m) => m.id !== id);
+          state.selectedMappingId = state.mappings[0].id;
+          markRestartNeeded(`Removed mapping "${target ? target.type : id}" from config.`);
+          showToast(`Deleted "${target ? target.type : id}"`, "info");
+          return true;
+        },
+        saveRuntimeConfig(newRuntime) {
+          state.runtime = { ...state.runtime, ...newRuntime };
+          markRestartNeeded("Runtime threading, channel capacities, or single-writer batch settings modified.");
+          pushLog(
+            "OVERRIDE",
+            "WARN",
+            `Runtime config staged: consumers=${state.runtime.consumers} workers=${state.runtime.workers} batch=[${state.runtime.minBatchSize} or ${state.runtime.maxBatchWaitMs}ms]`
+          );
+          showToast("Runtime configuration saved (restart required to apply)", "success");
+        },
+        simulateRestart() {
+          // Flush any pending rows cleanly on simulated restart
+          if (state.metrics.currentBatchRows > 0) {
+            flushBatch("RESTART_DRAIN");
+          }
+          state.restartPending = false;
+          state.restartReason = "";
+          state.uptimeSeconds = 1;
+          state.metrics.rawQueueDepth = 0;
+          state.metrics.batchQueueDepth = 0;
+          state.metrics.writerQueueDepth = 0;
+          pushLog("BATCH", "INFO", "Graceful restart complete: drained channels, flushed pending TVP microbatch, reloaded mappings & runtime config.");
+          showToast("Service restarted cleanly with staged config active", "success");
+        }
+      };
+
+      // -----------------------------------------------------------
+      // 2. LOGGING & NOTIFICATION HELPERS
+      // -----------------------------------------------------------
+      function pushLog(cat, level, msg) {
+        const now = new Date();
+        const ts = now.toISOString().replace("T", " ").slice(0, 23);
+        state.logs.unshift({ ts, cat, level, msg });
+        if (state.logs.length > 150) {
+          state.logs.pop();
+        }
+        renderLogs();
+      }
+
+      function markRestartNeeded(reason) {
+        state.restartPending = true;
+        state.restartReason = reason;
+        renderRestartBanner();
+      }
+
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        const el = document.createElement("div");
+        const palette = {
+          success: "bg-emerald-950/95 border-emerald-500/40 text-emerald-200",
+          warn: "bg-amber-950/95 border-amber-500/40 text-amber-200",
+          error: "bg-rose-950/95 border-rose-500/40 text-rose-200",
+          info: "bg-slate-900/95 border-sky-500/40 text-sky-200"
+        };
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all duration-200 ${palette[type] || palette.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(6px)";
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      // -----------------------------------------------------------
+      // 3. LIVE SIMULATION ENGINE (KAFKA → DoNotStore → 3NF → 1 WRITER)
+      // -----------------------------------------------------------
+      function flushBatch(reason = "SIZE") {
+        const rows = Math.max(state.metrics.currentBatchRows, 12);
+        const elapsed = (4.8 + Math.random() * 5.5).toFixed(1);
+        state.metrics.sqlLatencyMs = Number(elapsed);
+        state.metrics.lastSpRows = rows;
+        state.metrics.lastSpName = state.mappings[0]?.storedProc || "dbo.usp_IngestPaymentGraph";
+
+        if (reason === "SIZE") {
+          state.metrics.flushesBySize += 1;
+        } else {
+          state.metrics.flushesByTimer += 1;
+        }
+
+        // Update rolling average batch size
+        const totalFlushes = state.metrics.flushesBySize + state.metrics.flushesByTimer;
+        state.metrics.avgBatchSize = Number(
+          (((state.metrics.avgBatchSize * (totalFlushes - 1)) + rows) / Math.max(totalFlushes, 1)).toFixed(1)
+        );
+
+        state.metrics.currentBatchRows = 0;
+        state.metrics.currentBatchAgeMs = 0;
+
+        if (reason !== "RESTART_DRAIN") {
+          pushLog(
+            "BATCH",
+            "INFO",
+            `SingleWriter flushed ${rows} 3NF rows via ${state.metrics.lastSpName} [trigger=${reason}, elapsed=${elapsed}ms, 1-writer-seq]`
+          );
+        }
+      }
+
+      function tickSimulation() {
+        state.uptimeSeconds += 1;
+        if (!state.simRunning) {
+          state.metrics.msgRate = 0;
+          state.metrics.flushRate = 0;
+          state.metrics.rowsPerSec3nf = 0;
+          return;
+        }
+
+        // Simulate bursty Kafka consumption scaled by consumer & worker count
+        const threadFactor = (state.runtime.consumers * 0.65) + (state.runtime.workers * 0.18);
+        const rate = Math.round((2400 + Math.random() * 1400) * Math.max(0.4, threadFactor / 3.88));
+        state.metrics.msgRate = rate;
+        state.metrics.totalMsgs += rate;
+
+        // ~18% DoNotStore drop rate (e.g. heartbeats / non-booked ticks)
+        const droppedThisTick = Math.round(rate * (0.16 + Math.random() * 0.05));
+        state.metrics.droppedMsgs += droppedThisTick;
+
+        const acceptedThisTick = Math.max(0, rate - droppedThisTick);
+        // Average 3NF fan-out ~2.35 normalized rows per accepted message
+        const generated3nfRows = Math.round(acceptedThisTick * 2.35);
+        state.metrics.rowsPerSec3nf = generated3nfRows;
+
+        // Advance global monotonic i64 keys
+        const keysToIssue = Math.min(acceptedThisTick, 45);
+        for (let i = 0; i < keysToIssue; i++) {
+          MockApi.nextMonotonicKey(1);
+        }
+
+        // Channel queue depths
+        state.metrics.rawQueueDepth = Math.min(
+          state.runtime.rawChannelCap,
+          Math.max(12, Math.round(acceptedThisTick * 0.04 + (Math.random() * 35)))
+        );
+        state.metrics.batchQueueDepth = Math.min(
+          state.runtime.batchChannelCap,
+          Math.max(1, Math.round(Math.random() * 9))
+        );
+        state.metrics.writerQueueDepth = Math.max(0, Math.round(Math.random() * 5));
+
+        // Microbatch accumulation & flush triggers (size OR elapsed ms)
+        const addedRows = Math.max(18, Math.round(generated3nfRows * 0.14));
+        state.metrics.currentBatchRows += addedRows;
+        state.metrics.currentBatchAgeMs += 1000; // 1s tick advances dwell timer
+
+        let flushesThisTick = 0;
+        if (state.metrics.currentBatchRows >= state.runtime.minBatchSize) {
+          flushBatch("SIZE");
+          flushesThisTick += 1;
+        } else if (state.metrics.currentBatchAgeMs >= state.runtime.maxBatchWaitMs) {
+          flushBatch("TIMER");
+          flushesThisTick += 1;
+        }
+
+        // If maxBatchWaitMs is smaller than 1000ms, show realistic sub-second flush rate
+        const timerFlushesPerSec = state.runtime.maxBatchWaitMs < 1000
+          ? Math.round(1000 / Math.max(state.runtime.maxBatchWaitMs, 20))
+          : 0;
+        state.metrics.flushRate = Number((flushesThisTick + timerFlushesPerSec * 0.35 + Math.random() * 1.2).toFixed(1));
+      }
+
+      // -----------------------------------------------------------
+      // 4. DRY-RUN JSONPATH / 3NF EXTRACTION ENGINE
+      // -----------------------------------------------------------
+      function resolveJsonPath(obj, path) {
+        if (!path || path === "$") return [obj];
+        // Support simple $.a.b.c and $.arr[*].field
+        const clean = path.replace(/^\$\.?/, "");
+        const parts = clean.split(".");
+        let current = [obj];
+
+        for (const rawPart of parts) {
+          const arrayMatch = rawPart.match(/^([^\[]+)\[\*\]$/);
+          const next = [];
+          if (arrayMatch) {
+            const prop = arrayMatch[1];
+            for (const item of current) {
+              const arr = item && typeof item === "object" ? item[prop] : null;
+              if (Array.isArray(arr)) {
+                next.push(...arr);
+              }
+            }
+          } else if (rawPart === "[*]") {
+            for (const item of current) {
+              if (Array.isArray(item)) next.push(...item);
+            }
+          } else {
+            for (const item of current) {
+              if (item && typeof item === "object" && rawPart in item) {
+                next.push(item[rawPart]);
+              }
+            }
+          }
+          current = next;
+        }
+        return current;
+      }
+
+      function runDryRunTransform(mapping, payloadText) {
+        let payload;
+        try {
+          payload = JSON.parse(payloadText);
+        } catch (err) {
+          return { error: `Invalid JSON payload: ${err.message}` };
+        }
+
+        // Check DoNotStore flag
+        const dnsMatches = resolveJsonPath(payload, mapping.doNotStorePath || "$.doNotStore");
+        const isDoNotStore = dnsMatches.some((v) => v === true || v === "true");
+        if (isDoNotStore) {
+          return {
+            status: "IGNORED_DO_NOT_STORE",
+            messageType: payload.type || mapping.type,
+            doNotStore: true,
+            action: "Dropped at pre-filter gate; no i64 keys reserved and no SQL stored proc called."
+          };
+        }
+
+        // Simulate key assignment & 3NF fan-out preview
+        let previewKey = state.keyGen.currentKey;
+        const nextKey = () => {
+          previewKey = previewKey + 2n;
+          return previewKey.toString();
+        };
+
+        const keyMap = {};
+        const tvpBatches = [];
+        const entities = mapping.rules?.entities || [];
+
+        for (const ent of entities) {
+          const sources = resolveJsonPath(payload, ent.source || "$");
+          const rows = [];
+
+          for (let i = 0; i < sources.length; i++) {
+            const srcItem = sources[i];
+            const row = {};
+            const assignedId = nextKey();
+            if (ent.assignKeyAs) {
+              keyMap[`${ent.assignKeyAs}[${i}]`] = assignedId;
+            }
+
+            for (const [colName, ruleExpr] of Object.entries(ent.columns || {})) {
+              if (typeof ruleExpr === "string" && ruleExpr.startsWith("@key:")) {
+                row[colName] = assignedId;
+              } else if (typeof ruleExpr === "string" && ruleExpr.startsWith("@parent:")) {
+                const parentRef = ruleExpr.replace("@parent:", "");
+                // Match first available parent key for clean preview
+                const matchingKeyEntry = Object.entries(keyMap).find(([k]) => k.startsWith(parentRef));
+                row[colName] = matchingKeyEntry ? matchingKeyEntry[1] : nextKey();
+              } else {
+                // Try relative path on srcItem first, then full payload
+                let vals = resolveJsonPath(srcItem, ruleExpr.startsWith("$.") ? ruleExpr : `$.${ruleExpr}`);
+                if (vals.length === 0 && typeof ruleExpr === "string" && ruleExpr.startsWith("$.")) {
+                  vals = resolveJsonPath(payload, ruleExpr);
+                }
+                row[colName] = vals.length > 0 ? vals[0] : null;
+              }
+            }
+            rows.push(row);
+          }
+
+          tvpBatches.push({
+            targetTable: ent.table,
+            tvpType: ent.tvpType,
+            rowCount: rows.length,
+            rows
+          });
+        }
+
+        return {
+          status: "READY_FOR_SINGLE_WRITER",
+          executionMode: mapping.mode === "dynamic" ? "DYNAMIC_CONFIG_PATH" : "FIXED_RUST_FAST_PATH",
+          storedProc: mapping.storedProc,
+          generatedKeys: keyMap,
+          tvpPayloads: tvpBatches
+        };
+      }
+
+      // -----------------------------------------------------------
+      // 5. UI RENDERING FUNCTIONS
+      // -----------------------------------------------------------
+      function formatUptime(sec) {
+        const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `up ${h}h ${m}m ${s}s`;
+      }
+
+      function renderRestartBanner() {
+        const banner = document.getElementById("restart-banner");
+        const reasonEl = document.getElementById("restart-reason-text");
+        if (state.restartPending) {
+          banner.classList.remove("hidden");
+          reasonEl.textContent = state.restartReason;
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      function renderOverview() {
+        const snap = MockApi.getStateSnapshot();
+        const m = snap.metrics;
+        const r = snap.runtime;
+        const k = snap.keyGen;
+
+        document.getElementById("header-uptime").textContent = formatUptime(state.uptimeSeconds);
+        document.getElementById("header-kafka-topic").textContent = `topic: ${r.topic}`;
+
+        // KPIs
+        document.getElementById("kpi-msg-rate").textContent = m.msgRate.toLocaleString();
+        document.getElementById("kpi-total-msgs").textContent = m.totalMsgs.toLocaleString();
+
+        const dnsPct = m.totalMsgs > 0 ? ((m.droppedMsgs / m.totalMsgs) * 100).toFixed(1) : "0.0";
+        document.getElementById("kpi-dns-pct").textContent = `${dnsPct}%`;
+        document.getElementById("kpi-dns-count").textContent = m.droppedMsgs.toLocaleString();
+
+        document.getElementById("kpi-flush-rate").textContent = m.flushRate.toFixed(1);
+        document.getElementById("kpi-avg-batch").textContent = m.avgBatchSize.toFixed(1);
+
+        document.getElementById("kpi-sql-ms").textContent = m.sqlLatencyMs.toFixed(1);
+        document.getElementById("kpi-writer-q").textContent = `${m.writerQueueDepth} batches`;
+
+        document.getElementById("kpi-current-key").textContent = k.currentKeyStr;
+        document.getElementById("kpi-block-rem").textContent = Number(k.remainingInBlock).toLocaleString();
+        document.getElementById("kpi-key-mode-pill").textContent = r.keyMode === "sql_emergency_block" ? "SQL_EMERGENCY" : "ATOMIC_I64";
+
+        // Topology
+        document.getElementById("topo-3nf-rows-s").textContent = m.rowsPerSec3nf.toLocaleString();
+        document.getElementById("topo-consumers").textContent = `${r.consumers} thd`;
+        document.getElementById("topo-workers").textContent = `${r.workers} thd`;
+        document.getElementById("topo-dropped").textContent = m.droppedMsgs.toLocaleString();
+        document.getElementById("q-raw").textContent = `${m.rawQueueDepth} / ${r.rawChannelCap}`;
+        document.getElementById("q-batch").textContent = `${m.batchQueueDepth} / ${r.batchChannelCap}`;
+
+        // Microbatch Gauge
+        document.getElementById("cfg-min-batch-label").textContent = r.minBatchSize;
+        document.getElementById("cfg-max-wait-label").textContent = r.maxBatchWaitMs;
+
+        const sizePct = Math.min(100, Math.round((m.currentBatchRows / Math.max(r.minBatchSize, 1)) * 100));
+        document.getElementById("batch-fill-text").textContent = `${m.currentBatchRows} / ${r.minBatchSize} (${sizePct}%)`;
+        document.getElementById("batch-size-bar").style.width = `${sizePct}%`;
+
+        const ageMod = m.currentBatchAgeMs % Math.max(r.maxBatchWaitMs, 1);
+        const timerPct = Math.min(100, Math.round((ageMod / Math.max(r.maxBatchWaitMs, 1)) * 100));
+        document.getElementById("batch-timer-text").textContent = `${ageMod} ms / ${r.maxBatchWaitMs} ms`;
+        document.getElementById("batch-timer-bar").style.width = `${timerPct}%`;
+
+        document.getElementById("flush-reason-size").textContent = m.flushesBySize.toLocaleString();
+        document.getElementById("flush-reason-timer").textContent = m.flushesByTimer.toLocaleString();
+        document.getElementById("last-sp-name").textContent = m.lastSpName;
+        document.getElementById("last-sp-rows").textContent = m.lastSpRows;
+
+        // Key Generator Card
+        const isEmerg = r.keyMode === "sql_emergency_block";
+        const badge = document.getElementById("key-dispenser-badge");
+        const modeDesc = document.getElementById("key-mode-desc");
+        const toggleBtn = document.getElementById("btn-toggle-key-mode");
+
+        if (isEmerg) {
+          badge.className = "text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/35";
+          badge.textContent = "EMERGENCY: MULTI-INSTANCE SQL BLOCK";
+          modeDesc.innerHTML = 'Reserving <code class="text-amber-200">bigint</code> blocks via SQL <code class="text-slate-300">IDENTITY/SEQUENCE</code> dispenser so multiple running instances never collide.';
+          toggleBtn.textContent = "Restore Primary In-Memory Mode";
+        } else {
+          badge.className = "text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30";
+          badge.textContent = "PRIMARY: IN-MEMORY ATOMIC_I64";
+          modeDesc.innerHTML = 'Lock-free <code class="text-slate-300">AtomicI64</code> stepping through a pre-reserved key block. Zero SQL round-trips during normal ingestion.';
+          toggleBtn.textContent = "Switch to Emergency SQL Block Mode";
+        }
+
+        document.getElementById("key-latest-val").textContent = k.currentKeyStr;
+        document.getElementById("key-block-end").textContent = k.blockEndStr;
+        document.getElementById("key-sql-source").textContent = isEmerg ? "dbo.KeyBlockSeq (SQL)" : "Local AtomicI64 Block";
+        document.getElementById("key-blocks-count").textContent = k.blocksReserved.toLocaleString();
+
+        const strip = document.getElementById("recent-keys-strip");
+        strip.innerHTML = k.recentKeysStr
+          .map((val, idx) => {
+            const isLast = idx === k.recentKeysStr.length - 1;
+            return `<span class="px-2 py-0.5 rounded ${isLast ? "bg-sky-500/20 text-sky-200 border border-sky-500/35 font-semibold" : "bg-panel2 text-slate-300 border border-borderline"}">${val}</span>`;
+          })
+          .join("");
+      }
+
+      function renderLogs() {
+        const listEl = document.getElementById("event-log-list");
+        const filtered = state.logs.filter((l) => state.logFilter === "ALL" || l.cat === state.logFilter);
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-4 text-center text-slate-500">No log entries matching filter "${state.logFilter}".</div>`;
+          return;
+        }
+
+        const catColors = {
+          BATCH: "text-emerald-300 bg-emerald-500/10 border-emerald-500/25",
+          DNS: "text-purple-300 bg-purple-500/10 border-purple-500/25",
+          OVERRIDE: "text-amber-300 bg-amber-500/10 border-amber-500/25",
+          KEY: "text-sky-300 bg-sky-500/10 border-sky-500/25"
+        };
+
+        listEl.innerHTML = filtered
+          .slice(0, 60)
+          .map((item) => {
+            const cClass = catColors[item.cat] || "text-slate-300 bg-slate-800 border-slate-700";
+            return `
+              <div class="px-3.5 py-2 flex items-start gap-2.5 hover:bg-panel2/50">
+                <span class="text-slate-500 shrink-0">${item.ts}</span>
+                <span class="px-1.5 py-0.2 rounded text-[10px] border shrink-0 ${cClass}">${item.cat}</span>
+                <span class="${item.level === "WARN" ? "text-amber-200" : "text-slate-200"} break-all">${escapeHtml(item.msg)}</span>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderOverrideBadge() {
+        const overrides = state.mappings.filter((m) => m.mode === "dynamic").length;
+        const badge = document.getElementById("override-count-badge");
+        badge.textContent = overrides;
+        badge.classList.toggle("hidden", overrides === 0);
+      }
+
+      function renderMappingsList() {
+        const query = (document.getElementById("mapping-search").value || "").trim().toLowerCase();
+        const modeFilter = document.getElementById("mapping-mode-filter").value;
+
+        const filtered = state.mappings.filter((m) => {
+          const matchesMode = modeFilter === "ALL" || m.mode === modeFilter;
+          const matchesQuery =
+            !query ||
+            m.type.toLowerCase().includes(query) ||
+            m.storedProc.toLowerCase().includes(query) ||
+            m.description.toLowerCase().includes(query);
+          return matchesMode && matchesQuery;
+        });
+
+        document.getElementById("mapping-total-count").textContent = `${filtered.length} of ${state.mappings.length} types`;
+        const listEl = document.getElementById("mapping-list");
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No matching message types found.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map((m) => {
+            const active = m.id === state.selectedMappingId;
+            const isDynamic = m.mode === "dynamic";
+            const modeBadge = isDynamic
+              ? m.hasFixedStruct
+                ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-200 border border-amber-500/35">DYNAMIC OVERRIDE</span>`
+                : `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">DYNAMIC CONFIG</span>`
+              : `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">FIXED FAST-PATH</span>`;
+
+            const tableCount = m.rules?.entities?.length || 1;
+
+            return `
+              <div data-select-mapping="${m.id}" class="p-4 cursor-pointer transition ${active ? "bg-sky-500/10 border-l-2 border-l-sky-400" : "hover:bg-panel2/70"}">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-mono text-sm font-semibold text-white">${escapeHtml(m.type)}</div>
+                    <p class="text-xs text-slate-400 mt-0.5 line-clamp-2">${escapeHtml(m.description)}</p>
+                  </div>
+                  ${modeBadge}
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+                  <span class="text-emerald-300/90 truncate">${escapeHtml(m.storedProc)}</span>
+                  <span>${tableCount} 3NF target${tableCount > 1 ? "s" : ""}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        listEl.querySelectorAll("[data-select-mapping]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.selectedMappingId = el.getAttribute("data-select-mapping");
+            loadMappingIntoEditor();
+            renderMappingsList();
+          });
+        });
+      }
+
+      function loadMappingIntoEditor() {
+        const m = state.mappings.find((item) => item.id === state.selectedMappingId) || state.mappings[0];
+        if (!m) return;
+        state.selectedMappingId = m.id;
+
+        document.getElementById("editor-title").textContent = m.type;
+        document.getElementById("edit-type-name").value = m.type;
+        document.getElementById("edit-exec-mode").value = m.mode;
+        document.getElementById("edit-dns-path").value = m.doNotStorePath || "$.doNotStore";
+        document.getElementById("edit-stored-proc").value = m.storedProc || "";
+        document.getElementById("edit-rules-json").value = JSON.stringify(m.rules, null, 2);
+
+        const pill = document.getElementById("editor-mode-pill");
+        if (m.mode === "dynamic") {
+          pill.className = "text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/35";
+          pill.textContent = m.hasFixedStruct ? "DYNAMIC OVERRIDE ACTIVE" : "DYNAMIC CONFIG";
+        } else {
+          pill.className = "text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30";
+          pill.textContent = "FIXED FAST-PATH";
+        }
+      }
+
+      function populateRuntimeForm() {
+        const r = state.runtime;
+        document.getElementById("cfg-consumers").value = r.consumers;
+        document.getElementById("cfg-workers").value = r.workers;
+        document.getElementById("cfg-raw-cap").value = r.rawChannelCap;
+        document.getElementById("cfg-batch-cap").value = r.batchChannelCap;
+        document.getElementById("cfg-topic").value = r.topic;
+        document.getElementById("cfg-group").value = r.consumerGroup;
+        document.getElementById("cfg-min-batch").value = r.minBatchSize;
+        document.getElementById("cfg-max-wait").value = r.maxBatchWaitMs;
+        document.getElementById("cfg-key-mode").value = r.keyMode;
+        document.getElementById("cfg-block-size").value = r.keyBlockSize;
+        document.getElementById("cfg-sql-conn").value = r.sqlConnString;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // -----------------------------------------------------------
+      // 6. EVENT BINDINGS & NAVIGATION
+      // -----------------------------------------------------------
+      function switchView(viewName) {
+        state.activeView = viewName;
+        ["overview", "mappings", "runtime"].forEach((v) => {
+          document.getElementById(`view-${v}`).classList.toggle("hidden", v !== viewName);
+        });
+        document.querySelectorAll(".nav-tab").forEach((btn) => {
+          const isActive = btn.getAttribute("data-view") === viewName;
+          btn.className = isActive
+            ? "nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30"
+            : "nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent";
+        });
+        if (viewName === "mappings") {
+          renderMappingsList();
+          loadMappingIntoEditor();
+        } else if (viewName === "runtime") {
+          populateRuntimeForm();
+        }
+      }
+
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
+      });
+
+      // Live stream toggle & manual flush
+      document.getElementById("btn-toggle-sim").addEventListener("click", () => {
+        state.simRunning = !state.simRunning;
+        const btn = document.getElementById("btn-toggle-sim");
+        const dot = document.getElementById("sim-dot");
+        const label = document.getElementById("sim-label");
+        if (state.simRunning) {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35";
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400 live-dot";
+          label.textContent = "Live Stream: ON";
+          showToast("Live Kafka ingestion simulation resumed", "info");
+        } else {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600";
+          dot.className = "w-2 h-2 rounded-full bg-slate-500";
+          label.textContent = "Live Stream: PAUSED";
+          showToast("Live simulation paused", "warn");
+        }
+      });
+
+      document.getElementById("btn-force-flush").addEventListener("click", () => {
+        flushBatch("MANUAL_FLUSH");
+        renderOverview();
+        showToast("Triggered manual microbatch flush on single SQL writer", "info");
+      });
+
+      document.getElementById("btn-restart-service").addEventListener("click", () => {
+        MockApi.simulateRestart();
+        renderRestartBanner();
+        renderOverview();
+        renderMappingsList();
+        renderOverrideBadge();
+      });
+
+      // Key Generator controls
+      document.getElementById("btn-toggle-key-mode").addEventListener("click", () => {
+        MockApi.toggleKeyMode();
+        renderRestartBanner();
+        renderOverview();
+      });
+
+      document.getElementById("btn-reserve-block").addEventListener("click", () => {
+        MockApi.reserveKeyBlock("on-demand-reserve");
+        renderOverview();
+        showToast("Reserved fresh monotonic i64 key block", "success");
+      });
+
+      // Log filter controls
+      document.querySelectorAll(".log-filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.logFilter = btn.getAttribute("data-log-filter");
+          document.querySelectorAll(".log-filter-btn").forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? "log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30"
+              : "log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline";
+          });
+          renderLogs();
+        });
+      });
+
+      document.getElementById("btn-clear-logs").addEventListener("click", () => {
+        state.logs = [];
+        renderLogs();
+      });
+
+      // Mappings search & filter
+      document.getElementById("mapping-search").addEventListener("input", renderMappingsList);
+      document.getElementById("mapping-mode-filter").addEventListener("change", renderMappingsList);
+
+      // New mapping template
+      document.getElementById("btn-new-mapping").addEventListener("click", () => {
+        const suffix = Math.floor(100 + Math.random() * 900);
+        const newType = `CustomEvent.v${suffix}`;
+        const newId = `custom-event-${suffix}`;
+        const newObj = {
+          id: newId,
+          type: newType,
+          description: "Newly added config-driven message type mapped to 3NF TVP.",
+          hasFixedStruct: false,
+          mode: "dynamic",
+          doNotStorePath: "$.doNotStore",
+          storedProc: "dbo.usp_IngestCustomEvent",
+          rules: {
+            entities: [
+              {
+                table: "dbo.CustomEvents",
+                tvpType: "dbo.CustomEventTvp",
+                source: "$",
+                assignKeyAs: "event_id",
+                columns: {
+                  event_id: "@key:event_id",
+                  event_code: "$.code",
+                  amount: "$.amount"
+                }
+              }
+            ]
+          }
+        };
+        state.mappings.unshift(newObj);
+        state.selectedMappingId = newId;
+        renderMappingsList();
+        loadMappingIntoEditor();
+        renderOverrideBadge();
+        showToast(`Created draft "${newType}" — click Save Config to Disk to persist`, "info");
+      });
+
+      // Quick override toggle inside editor
+      document.getElementById("btn-quick-override").addEventListener("click", () => {
+        const sel = document.getElementById("edit-exec-mode");
+        sel.value = sel.value === "fixed" ? "dynamic" : "fixed";
+        showToast(`Mode switched to ${sel.value.toUpperCase()} (save config to stage)`, "info");
+      });
+
+      // Format rules JSON
+      document.getElementById("btn-format-rules").addEventListener("click", () => {
+        const ta = document.getElementById("edit-rules-json");
+        try {
+          const parsed = JSON.parse(ta.value);
+          ta.value = JSON.stringify(parsed, null, 2);
+          document.getElementById("rules-validation-msg").textContent = "Valid JSON mapping structure.";
+          document.getElementById("rules-validation-msg").className = "text-[11px] font-mono text-emerald-400 mt-1.5";
+        } catch (err) {
+          document.getElementById("rules-validation-msg").textContent = `JSON syntax error: ${err.message}`;
+          document.getElementById("rules-validation-msg").className = "text-[11px] font-mono text-rose-400 mt-1.5";
+        }
+      });
+
+      // Save mapping
+      document.getElementById("btn-save-mapping").addEventListener("click", () => {
+        const existing = state.mappings.find((m) => m.id === state.selectedMappingId);
+        const typeName = document.getElementById("edit-type-name").value.trim();
+        const mode = document.getElementById("edit-exec-mode").value;
+        const dnsPath = document.getElementById("edit-dns-path").value.trim() || "$.doNotStore";
+        const storedProc = document.getElementById("edit-stored-proc").value.trim();
+        const rulesRaw = document.getElementById("edit-rules-json").value;
+
+        if (!typeName || !storedProc) {
+          showToast("Message type and stored procedure are required", "error");
+          return;
+        }
+
+        let parsedRules;
+        try {
+          parsedRules = JSON.parse(rulesRaw);
+          if (!Array.isArray(parsedRules.entities) || parsedRules.entities.length === 0) {
+            throw new Error("rules.entities must be a non-empty array");
+          }
+        } catch (err) {
+          showToast(`Mapping rule validation failed: ${err.message}`, "error");
+          return;
+        }
+
+        const updated = {
+          id: existing ? existing.id : typeName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          type: typeName,
+          description: existing ? existing.description : "Config-driven 3NF message mapping.",
+          hasFixedStruct: existing ? existing.hasFixedStruct : false,
+          mode,
+          doNotStorePath: dnsPath,
+          storedProc,
+          rules: parsedRules
+        };
+
+        MockApi.upsertMapping(updated, !existing);
+        renderRestartBanner();
+        renderMappingsList();
+        renderOverrideBadge();
+        loadMappingIntoEditor();
+      });
+
+      // Delete mapping
+      document.getElementById("btn-delete-mapping").addEventListener("click", () => {
+        if (MockApi.deleteMapping(state.selectedMappingId)) {
+          renderRestartBanner();
+          renderMappingsList();
+          renderOverrideBadge();
+          loadMappingIntoEditor();
+        }
+      });
+
+      // Dry-run sample payloads & execution
+      const sampleNestedJson = JSON.stringify({
+        type: "CardTransaction.v2",
+        doNotStore: false,
+        transactionId: "TXN-984210",
+        currency: "USD",
+        amount: 1450.00,
+        timestamp: "2026-12-05T18:30:00Z",
+        payments: [
+          {
+            paymentId: "PAY-101",
+            rail: "VISA_DIRECT",
+            amount: 950.00,
+            beneficiaries: [
+              { accountToken: "tok_acct_881", shareAmount: 950.00 }
+            ]
+          },
+          {
+            paymentId: "PAY-102",
+            rail: "SEPA_INSTANT",
+            amount: 500.00,
+            beneficiaries: [
+              { accountToken: "tok_acct_402", shareAmount: 300.00 },
+              { accountToken: "tok_acct_409", shareAmount: 200.00 }
+            ]
+          }
+        ]
+      }, null, 2);
+
+      const sampleDoNotStoreJson = JSON.stringify({
+        type: "CardTransaction.v2",
+        doNotStore: true,
+        transactionId: "TXN-984211-PROBE",
+        amount: 0.01
+      }, null, 2);
+
+      document.getElementById("dryrun-input").value = sampleNestedJson;
+
+      document.getElementById("btn-sample-nested").addEventListener("click", () => {
+        document.getElementById("dryrun-input").value = sampleNestedJson;
+        triggerDryRun();
+      });
+
+      document.getElementById("btn-sample-dns").addEventListener("click", () => {
+        document.getElementById("dryrun-input").value = sampleDoNotStoreJson;
+        triggerDryRun();
+      });
+
+      function triggerDryRun() {
+        const m = state.mappings.find((item) => item.id === state.selectedMappingId) || state.mappings[0];
+        let tempRules = m.rules;
+        try {
+          tempRules = JSON.parse(document.getElementById("edit-rules-json").value);
+        } catch (_) {
+          // Fallback to saved rules if editor JSON is mid-edit
+        }
+        const effectiveMapping = {
+          ...m,
+          mode: document.getElementById("edit-exec-mode").value,
+          doNotStorePath: document.getElementById("edit-dns-path").value,
+          storedProc: document.getElementById("edit-stored-proc").value,
+          rules: tempRules
+        };
+        const result = runDryRunTransform(effectiveMapping, document.getElementById("dryrun-input").value);
+        document.getElementById("dryrun-output").textContent = JSON.stringify(result, null, 2);
+      }
+
+      document.getElementById("btn-run-dry-run").addEventListener("click", triggerDryRun);
+
+      // Runtime form submit
+      document.getElementById("runtime-config-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const consumers = Number(document.getElementById("cfg-consumers").value);
+        const workers = Number(document.getElementById("cfg-workers").value);
+        const minBatchSize = Number(document.getElementById("cfg-min-batch").value);
+        const maxBatchWaitMs = Number(document.getElementById("cfg-max-wait").value);
+        const keyBlockSize = Number(document.getElementById("cfg-block-size").value);
+
+        if (consumers < 1 || consumers > 16 || workers < 1 || workers > 64 || minBatchSize < 1 || maxBatchWaitMs < 10) {
+          showToast("Please enter valid numeric bounds for threads and batching", "error");
+          return;
+        }
+
+        MockApi.saveRuntimeConfig({
+          consumers,
+          workers,
+          rawChannelCap: Number(document.getElementById("cfg-raw-cap").value) || 4096,
+          batchChannelCap: Number(document.getElementById("cfg-batch-cap").value) || 2048,
+          topic: document.getElementById("cfg-topic").value.trim() || "txn.events.raw",
+          consumerGroup: document.getElementById("cfg-group").value.trim() || "pulsebridge-3nf-prod",
+          minBatchSize,
+          maxBatchWaitMs,
+          keyMode: document.getElementById("cfg-key-mode").value,
+          keyBlockSize: Math.max(100, keyBlockSize || 100000),
+          sqlConnString: document.getElementById("cfg-sql-conn").value.trim()
+        });
+        renderRestartBanner();
+        renderOverview();
+      });
+
+      // Initial render & periodic live tick
+      renderOverview();
+      renderLogs();
+      renderOverrideBadge();
+      renderMappingsList();
+      loadMappingIntoEditor();
+      populateRuntimeForm();
+      triggerDryRun();
+
+      setInterval(() => {
+        tickSimulation();
+        if (state.activeView === "overview") {
+          renderOverview();
+        }
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>

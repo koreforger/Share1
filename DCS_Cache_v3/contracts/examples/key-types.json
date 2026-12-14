@@ -1,0 +1,15 @@
+{
+  "contract_version": 1,
+  "datasets": [
+    { "id": 41, "name": "guid_subjects", "schema_version": 1, "kind": "guid_set", "key": "GuidSubjectKey", "value": null },
+    { "id": 59, "name": "string_subjects", "schema_version": 1, "kind": "string_set", "key": "StringSubjectKey", "value": null }
+  ],
+  "records": [
+    { "name": "GuidSubjectKey", "fields": [ { "name": "client_id", "type": "uuid" } ] },
+    { "name": "StringSubjectKey", "fields": [ { "name": "label", "type": "string", "encoding": "utf8_trim_white_space_v1" } ] }
+  ],
+  "operations": [
+    { "name": "GuidSubjectsExists", "wire_name": "guid_subjects_exists", "dataset_id": 41, "fields": [ { "name": "client_id", "type": "uuid" } ] },
+    { "name": "StringSubjectsExists", "wire_name": "string_subjects_exists", "dataset_id": 59, "fields": [ { "name": "label", "type": "string" } ] }
+  ]
+}

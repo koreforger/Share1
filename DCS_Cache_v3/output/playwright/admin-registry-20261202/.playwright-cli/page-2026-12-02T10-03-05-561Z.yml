@@ -1,0 +1,86 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "D DCS CACHE CONTROL" [ref=e5] [cursor=pointer]:
+      - /url: /admin
+      - generic [ref=e6]: D
+      - generic [ref=e7]:
+        - text: DCS
+        - generic [ref=e8]: CACHE CONTROL
+    - generic [ref=e9]: WORKSPACE
+    - navigation "Main navigation" [ref=e10]:
+      - button "◫ Overview" [ref=e11] [cursor=pointer]:
+        - generic [ref=e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=e13] [cursor=pointer]:
+        - generic [ref=e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [active] [ref=e15] [cursor=pointer]:
+        - generic [ref=e16]: ↻
+        - text: Operations
+    - generic [ref=e17]:
+      - text: Immutable snapshots
+      - paragraph [ref=e19]: Rust service · Vue 3 console
+  - main [ref=e20]:
+    - generic [ref=e21]:
+      - generic [ref=e22]: Workspace / Operations
+      - generic [ref=e23]:
+        - text: Connected
+        - generic [ref=e47]: Updated 12:03:03 PM
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]: SERVICE WORKSPACE
+        - heading "Operations" [level=1] [ref=e257]
+        - paragraph [ref=e29]: Manage durable refreshes and SQL source changes.
+      - button "↻ Refresh" [ref=e30] [cursor=pointer]
+    - generic [ref=e31]:
+      - generic [ref=e32]:
+        - strong [ref=e33]: synthetic-ui-fixture
+        - paragraph [ref=e34]: "Access: administrator · datasets 1, 2, 3, 17, 29, 31"
+      - generic [ref=e35]:
+        - generic [ref=e36]: Bearer token
+        - textbox "Bearer token" [ref=e37]:
+          - /placeholder: Bearer token · held in memory only
+          - text: ui-fixture-only-admin
+        - button "Reconnect" [ref=e48] [cursor=pointer]
+        - button "Disconnect" [ref=e49] [cursor=pointer]
+    - generic [ref=e258]:
+      - generic [ref=e259]:
+        - generic [ref=e260]:
+          - heading "SQL source mutation" [level=2] [ref=e261]
+          - paragraph [ref=e262]: Writes commit to SQL before a refreshed generation becomes active.
+        - generic [ref=e263]: SQL writer unavailable
+      - generic [ref=e264]:
+        - generic [ref=e265]:
+          - text: Dataset
+          - combobox "Dataset" [ref=e266]:
+            - option "wealth_clients" [selected]
+            - option "geo_locations"
+            - option "payment_frequency"
+            - option "blocked_accounts"
+            - option "account_flags"
+            - option "wide_rows"
+        - generic [ref=e267]:
+          - text: Action
+          - combobox "Action" [ref=e268]:
+            - option "create" [selected]
+            - option "delete"
+        - generic [ref=e269]:
+          - text: JSON payload
+          - textbox "JSON payload" [ref=e270]: "{ \"account_number\": 10000000002 }"
+        - generic [ref=e271]:
+          - text: Idempotency key
+          - generic [ref=e272]: Reuse this key when retrying an uncertain outcome.
+          - textbox "Idempotency key Reuse this key when retrying an uncertain outcome." [ref=e273]: 10c5204b-6c3c-4ff7-98e8-0a3e40515913
+        - generic [ref=e274]:
+          - button "Submit mutation" [disabled] [ref=e275]
+          - button "New operation key" [ref=e276] [cursor=pointer]
+    - generic [ref=e277]:
+      - generic [ref=e279]:
+        - heading "Operation history" [level=2] [ref=e280]
+        - paragraph [ref=e281]: Durable intent and activation status · updates every 3 seconds
+      - paragraph [ref=e282]: No operations recorded yet. Use a dataset reload to get started.
+    - generic [ref=e44]:
+      - text: DCS CACHE
+      - generic [ref=e45]: Snapshot-backed lookups. Independently refreshed datasets.
+      - link "Liveness ↗" [ref=e46] [cursor=pointer]:
+        - /url: /health/live

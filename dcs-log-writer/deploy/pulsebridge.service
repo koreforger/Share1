@@ -1,0 +1,19 @@
+[Unit]
+Description=PulseBridge Kafka to SQL Server ingestion
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pulsebridge
+WorkingDirectory=/opt/pulsebridge
+EnvironmentFile=/etc/pulsebridge.env
+ExecStart=/opt/pulsebridge/dcs-log-writer serve
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=40
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

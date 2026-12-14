@@ -1,0 +1,13 @@
+{
+  "Seconds": 125.5936217,
+  "Dropped": 0,
+  "NegativeEntryCount": 74319,
+  "NegativeEstimatedBytes": 19180302,
+  "NegativeHits": 477975,
+  "NegativeInvalidations": 6,
+  "NegativeAdmissionRejections": 78,
+  "HttpLookupRequests": 10669,
+  "Generation": 4,
+  "WealthEntries": 73319,
+  "ControlEntries": 1000
+}

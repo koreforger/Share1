@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework></TargetFramework><TargetFrameworks>net8.0;net10.0</TargetFrameworks><Version>0.2.0</Version><Description>Optional DI registration for Dcs.MemLib.</Description><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
+  <ItemGroup><None Include="../README.md" Pack="true" PackagePath="/"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Dcs.MemLib/Dcs.MemLib.csproj"/><PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0"/></ItemGroup>
+</Project>

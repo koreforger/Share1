@@ -1,0 +1,8 @@
+{
+  "Note": "Deliberate overload safety check; dropped arrivals are expected here, and this does not waive production latency/resource SLOs.",
+  "Passed": true,
+  "AdmissionGatePassed": false,
+  "ExpectedOverloadDrops": 20460196,
+  "Errors": 0,
+  "Mismatches": 0
+}

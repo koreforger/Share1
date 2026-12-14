@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "development_loopback_http": false,
+  "expected_cluster_id": "00000000-0000-4000-8000-000000000000",
+  "upstream_scheme": "https",
+  "backend_tls_name": "cache.internal.invalid",
+  "interval_seconds": 2,
+  "timeout_milliseconds": 1000,
+  "ready_samples": 2,
+  "nodes": [
+    { "name": "cache-a", "probe_url": "https://cache-a.internal.invalid:7196/health/ready", "upstream": "cache-a.internal.invalid:7196", "draining": false },
+    { "name": "cache-b", "probe_url": "https://cache-b.internal.invalid:7196/health/ready", "upstream": "cache-b.internal.invalid:7196", "draining": false }
+  ]
+}

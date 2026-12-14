@@ -1,0 +1,16 @@
+{
+  "Checks": [
+    "partial required dataset remains Not ready with healthy payment available",
+    "disabled geo option and actions disabled",
+    "missing wealth query returns dataset_unavailable generation0",
+    "healthy payment fetch remains found",
+    "restored wealth source becomes ready without payment replacement",
+    "cold SQL diagnostics survive unavailable operation history",
+    "unknown identity is explicitly labelled",
+    "390px SQL-outage view inspected"
+  ],
+  "StoppedOwnedProcesses": true,
+  "Utc": "2026-12-02T11:32:47.4621707Z",
+  "Scope": "Owned synthetic loopback file/SQL-unreachable UI; no production identity, SQL mutations or soak",
+  "Passed": true
+}

@@ -1,0 +1,36 @@
+{
+  "account": 10000000001,
+  "wealth": {
+    "DatasetId": 1,
+    "Generation": 1,
+    "Status": 0,
+    "Error": null,
+    "Found": true,
+    "FreshnessKnown": false,
+    "Value": true
+  },
+  "payment": {
+    "DatasetId": 3,
+    "Generation": 1,
+    "Status": 0,
+    "Error": null,
+    "Found": true,
+    "FreshnessKnown": false,
+    "Value": {
+      "profile": 0,
+      "nid": 0,
+      "exception_code": 0,
+      "payments_in_window": 0,
+      "session_guid": "00112233-4455-6677-8899-aabbccddeeff"
+    }
+  },
+  "nearby": {
+    "DatasetId": 2,
+    "Generation": 1,
+    "Status": 1,
+    "Error": null,
+    "Found": false,
+    "FreshnessKnown": false,
+    "Value": false
+  }
+}

@@ -1,0 +1,67 @@
+# Development-tested template. Supply deployment certificates, trust and identities.
+# Directive references: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+worker_processes auto;
+worker_shutdown_timeout 10s;
+pid /tmp/nginx.pid;
+error_log /dev/stderr crit;
+events { worker_connections 4096; }
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+    map $uri $route_class {
+        default other;
+        /v1/lookups lookup;
+        ~^/v1/admin/ admin;
+        ~^/health/ health;
+        ~^/v1/datasets/[0-9]+/snapshots/[0-9]+$ snapshot;
+    }
+    log_format bounded escape=json '{"route":"$route_class","status":$status,"bytes":$body_bytes_sent,"seconds":$request_time,"upstream_seconds":"$upstream_response_time"}';
+    access_log /dev/stdout bounded;
+    upstream cache_nodes {
+        least_conn;
+        include /etc/nginx/dcs/upstreams.conf;
+        keepalive 64;
+    }
+    server {
+        listen 8443 ssl;
+        ssl_certificate /etc/nginx/dcs/tls/frontend.crt;
+        ssl_certificate_key /etc/nginx/dcs/tls/frontend.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_session_cache shared:DCS:10m;
+        client_max_body_size 1m;
+        client_body_timeout 5s;
+        send_timeout 10s;
+        keepalive_timeout 15s;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 500ms;
+        proxy_read_timeout 45s;
+        proxy_send_timeout 5s;
+        proxy_next_upstream off;
+        proxy_buffering off;
+        proxy_ssl_server_name on;
+        proxy_ssl_name __BACKEND_TLS_NAME__;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_ssl_trusted_certificate /etc/nginx/dcs/tls/backend-ca.crt;
+        proxy_cache off;
+        location = /v1/lookups {
+            proxy_next_upstream error timeout http_502 http_503 http_504 non_idempotent;
+            proxy_next_upstream_tries 2;
+            proxy_next_upstream_timeout 2s;
+            proxy_read_timeout 2s;
+            proxy_pass __UPSTREAM_SCHEME__://cache_nodes;
+        }
+        location ~ ^/v1/datasets/[0-9]+/snapshots/[0-9]+$ {
+            proxy_read_timeout 120s;
+            proxy_pass __UPSTREAM_SCHEME__://cache_nodes;
+        }
+        location / { proxy_pass __UPSTREAM_SCHEME__://cache_nodes; }
+        error_page 502 504 =503 @unavailable;
+        location @unavailable { return 503 'Cache unavailable\n'; }
+    }
+}

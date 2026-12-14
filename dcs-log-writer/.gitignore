@@ -1,0 +1,15 @@
+target/
+.env
+certs/
+__pycache__/
+artifacts/
+.tools/
+.tools-*
+
+node_modules/
+data/
+.playwright-cli/
+output/
+config/service.json
+config/service.json.bak
+config/service.json.tmp

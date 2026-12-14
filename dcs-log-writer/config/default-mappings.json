@@ -1,0 +1,114 @@
+[
+  {
+    "id": "demo_transaction_v1",
+    "type": "demo.transaction.v1",
+    "description": "Small demo transaction in integer minor units.",
+    "mode": "fixed",
+    "doNotStorePath": "$.DoNotStore",
+    "storedProc": "dbo.IngestDemoBatch",
+    "rules": {
+      "entities": [
+        {
+          "table": "dbo.Transactions",
+          "tvpType": "dbo.DemoTransactionTvp",
+          "parameter": "transactions",
+          "source": "$",
+          "assignKeyAs": "Id",
+          "columns": {
+            "Id": "@key:Id",
+            "EventId": "$.event_id",
+            "Customer": "$.customer",
+            "AmountMinor": "$.amount_minor",
+            "KafkaTopic": "@meta:topic",
+            "KafkaPartition": "@meta:partition",
+            "KafkaOffset": "@meta:offset"
+          },
+          "columnTypes": {
+            "Id": "bigint",
+            "EventId": "nvarchar(100)",
+            "Customer": "nvarchar(100)",
+            "AmountMinor": "bigint",
+            "KafkaTopic": "nvarchar(200)",
+            "KafkaPartition": "int",
+            "KafkaOffset": "bigint"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "card_tx_v2",
+    "type": "CardTransaction.v2",
+    "description": "Nested card transaction, payments and beneficiaries.",
+    "mode": "fixed",
+    "doNotStorePath": "$.DoNotStore",
+    "storedProc": "dbo.IngestPaymentGraph",
+    "rules": {
+      "entities": [
+        {
+          "table": "dbo.CardTransactions",
+          "tvpType": "dbo.CardTransactionTvp",
+          "parameter": "transactions",
+          "source": "$",
+          "assignKeyAs": "transaction_id",
+          "columns": {
+            "transaction_id": "@key:transaction_id",
+            "external_txn_id": "$.transactionId",
+            "currency": "$.currency",
+            "gross_amount": "$.amount",
+            "occurred_at": "$.timestamp"
+          },
+          "columnTypes": {
+            "transaction_id": "bigint",
+            "external_txn_id": "nvarchar(100)",
+            "currency": "nvarchar(3)",
+            "gross_amount": "decimal(19,4)",
+            "occurred_at": "datetimeoffset"
+          }
+        },
+        {
+          "table": "dbo.Payments",
+          "tvpType": "dbo.PaymentTvp",
+          "parameter": "payments",
+          "source": "$.payments[*]",
+          "assignKeyAs": "payment_id",
+          "columns": {
+            "payment_id": "@key:payment_id",
+            "transaction_id": "@parent:transaction_id",
+            "external_payment_id": "$.paymentId",
+            "rail": "$.rail",
+            "amount": "$.amount"
+          },
+          "columnTypes": {
+            "payment_id": "bigint",
+            "transaction_id": "bigint",
+            "external_payment_id": "nvarchar(100)",
+            "rail": "nvarchar(50)",
+            "amount": "decimal(19,4)"
+          },
+          "parentKeyRef": "transaction_id"
+        },
+        {
+          "table": "dbo.Beneficiaries",
+          "tvpType": "dbo.BeneficiaryTvp",
+          "parameter": "beneficiaries",
+          "source": "$.payments[*].beneficiaries[*]",
+          "assignKeyAs": "beneficiary_id",
+          "columns": {
+            "beneficiary_id": "@key:beneficiary_id",
+            "payment_id": "@parent:payment_id",
+            "account_token": "$.accountToken",
+            "share_amount": "$.shareAmount"
+          },
+          "columnTypes": {
+            "beneficiary_id": "bigint",
+            "payment_id": "bigint",
+            "account_token": "nvarchar(100)",
+            "share_amount": "decimal(19,4)"
+          },
+          "parentKeyRef": "payment_id"
+        }
+      ]
+    }
+  }
+]

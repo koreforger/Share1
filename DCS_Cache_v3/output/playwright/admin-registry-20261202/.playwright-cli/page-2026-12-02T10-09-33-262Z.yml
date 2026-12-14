@@ -1,0 +1,221 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "D" [ref=e283] [cursor=pointer]:
+      - /url: /admin
+    - navigation "Main navigation" [ref=e10]:
+      - button "◫ Overview" [active] [ref=e11] [cursor=pointer]:
+        - generic [ref=e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=e13] [cursor=pointer]:
+        - generic [ref=e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [ref=e15] [cursor=pointer]:
+        - generic [ref=e16]: ↻
+        - text: Operations
+  - main [ref=e20]:
+    - generic [ref=e21]:
+      - generic [ref=e22]: Workspace / Overview
+      - generic [ref=e23]: Connected
+    - generic [ref=e26]:
+      - generic [ref=e27]: SERVICE WORKSPACE
+      - heading "Cache overview" [level=1] [ref=e284]
+      - paragraph [ref=e29]: A live view of your datasets, generations and service health.
+    - generic [ref=e31]:
+      - generic [ref=e32]:
+        - strong [ref=e33]: synthetic-ui-fixture
+        - paragraph [ref=e34]: "Access: administrator · datasets 1, 2, 3, 17, 29, 31"
+      - generic [ref=e35]:
+        - generic [ref=e36]: Bearer token
+        - textbox "Bearer token" [ref=e37]:
+          - /placeholder: Bearer token · held in memory only
+          - text: ui-fixture-only-admin
+        - button "Reconnect" [ref=e48] [cursor=pointer]
+        - button "Disconnect" [ref=e49] [cursor=pointer]
+    - generic [ref=e285]:
+      - article [ref=e286]:
+        - generic [ref=e287]: SERVICE STATUS
+        - generic [ref=e289]:
+          - text: Degraded
+          - generic [ref=e290]: standalone
+        - paragraph [ref=e291]: Read-ready using validated data
+      - article [ref=e292]:
+        - generic [ref=e293]: ACTIVE DATASETS
+        - generic [ref=e294]:
+          - text: "6"
+          - generic [ref=e295]: datasets
+        - paragraph [ref=e296]: Independent snapshot generations
+      - article [ref=e297]:
+        - generic [ref=e298]: MAPPED SNAPSHOTS
+        - generic [ref=e299]: 1,733 B
+        - paragraph [ref=e300]: File-backed pages · shared by the OS
+    - generic [ref=e301]:
+      - generic [ref=e302]:
+        - generic [ref=e303]:
+          - heading "Datasets" [level=2] [ref=e304]
+          - paragraph [ref=e305]: Active generations available to this identity
+        - generic [ref=e306]: 6 online
+      - table [ref=e308]:
+        - rowgroup [ref=e309]:
+          - row [ref=e310]:
+            - columnheader "DATASET" [ref=e311]
+            - columnheader "RECORDS" [ref=e312]
+            - columnheader "ACTIVE / COMMITTED" [ref=e313]
+            - columnheader "SOURCE / SNAPSHOT AGE" [ref=e314]
+            - columnheader "STATE" [ref=e315]
+            - columnheader "SIZE" [ref=e316]
+            - columnheader "ACTIONS" [ref=e317]
+        - rowgroup [ref=e318]:
+          - row [ref=e319]:
+            - cell "▤ wealth_clients Schema 1 · ID 1" [ref=e320]:
+              - generic [ref=e321]:
+                - generic [ref=e322]: ▤
+                - generic [ref=e323]:
+                  - strong [ref=e324]: wealth_clients
+                  - generic [ref=e325]: Schema 1 · ID 1
+            - cell "4" [ref=e326]
+            - cell "g1 Committed g1" [ref=e327]:
+              - code [ref=e328]: g1
+              - generic [ref=e329]: Committed g1
+            - cell "8m / 8m Target 1s" [ref=e330]:
+              - text: 8m / 8m
+              - generic [ref=e331]: Target 1s
+            - cell "Degraded Source freshness target exceeded" [ref=e332]:
+              - generic [ref=e333]: Degraded
+              - generic [ref=e334]: Source freshness target exceeded
+            - cell "160 B" [ref=e335]
+            - cell [ref=e336]:
+              - button "Reload" [ref=e337] [cursor=pointer]
+              - button "Reset" [ref=e338] [cursor=pointer]
+          - row [ref=e339]:
+            - cell "◎ geo_locations Schema 1 · ID 2" [ref=e340]:
+              - generic [ref=e341]:
+                - generic [ref=e342]: ◎
+                - generic [ref=e343]:
+                  - strong [ref=e344]: geo_locations
+                  - generic [ref=e345]: Schema 1 · ID 2
+            - cell "3" [ref=e346]
+            - cell "g1 Committed g1" [ref=e347]:
+              - code [ref=e348]: g1
+              - generic [ref=e349]: Committed g1
+            - cell "8m / 8m" [ref=e350]
+            - cell "Available" [ref=e351]
+            - cell "272 B" [ref=e353]
+            - cell [ref=e354]:
+              - button "Reload" [ref=e355] [cursor=pointer]
+              - button "Reset" [ref=e356] [cursor=pointer]
+          - row [ref=e357]:
+            - cell "▤ payment_frequency Schema 1 · ID 3" [ref=e358]:
+              - generic [ref=e359]:
+                - generic [ref=e360]: ▤
+                - generic [ref=e361]:
+                  - strong [ref=e362]: payment_frequency
+                  - generic [ref=e363]: Schema 1 · ID 3
+            - cell "2" [ref=e364]
+            - cell "g1 Committed g1" [ref=e365]:
+              - code [ref=e366]: g1
+              - generic [ref=e367]: Committed g1
+            - cell "8m / 8m" [ref=e368]
+            - cell "Available" [ref=e369]
+            - cell "216 B" [ref=e371]
+            - cell [ref=e372]:
+              - button "Reload" [ref=e373] [cursor=pointer]
+              - button "Reset" [ref=e374] [cursor=pointer]
+          - row [ref=e375]:
+            - cell "▤ blocked_accounts Schema 1 · ID 17" [ref=e376]:
+              - generic [ref=e377]:
+                - generic [ref=e378]: ▤
+                - generic [ref=e379]:
+                  - strong [ref=e380]: blocked_accounts
+                  - generic [ref=e381]: Schema 1 · ID 17
+            - cell "2" [ref=e382]
+            - cell "g1 Committed g1" [ref=e383]:
+              - code [ref=e384]: g1
+              - generic [ref=e385]: Committed g1
+            - cell "8m / 8m" [ref=e386]
+            - cell "Available" [ref=e387]
+            - cell "144 B" [ref=e389]
+            - cell [ref=e390]:
+              - button "Reload" [ref=e391] [cursor=pointer]
+              - button "Reset" [ref=e392] [cursor=pointer]
+          - row [ref=e393]:
+            - cell "▤ account_flags Schema 1 · ID 29" [ref=e394]:
+              - generic [ref=e395]:
+                - generic [ref=e396]: ▤
+                - generic [ref=e397]:
+                  - strong [ref=e398]: account_flags
+                  - generic [ref=e399]: Schema 1 · ID 29
+            - cell "1" [ref=e400]
+            - cell "g1 Committed g1" [ref=e401]:
+              - code [ref=e402]: g1
+              - generic [ref=e403]: Committed g1
+            - cell "8m / 8m" [ref=e404]
+            - cell "Available" [ref=e405]
+            - cell "165 B" [ref=e407]
+            - cell [ref=e408]:
+              - button "Reload" [ref=e409] [cursor=pointer]
+              - button "Reset" [ref=e410] [cursor=pointer]
+          - row [ref=e411]:
+            - cell "▤ wide_rows Schema 1 · ID 31" [ref=e412]:
+              - generic [ref=e413]:
+                - generic [ref=e414]: ▤
+                - generic [ref=e415]:
+                  - strong [ref=e416]: wide_rows
+                  - generic [ref=e417]: Schema 1 · ID 31
+            - cell "1" [ref=e418]
+            - cell "g1 Committed g1" [ref=e419]:
+              - code [ref=e420]: g1
+              - generic [ref=e421]: Committed g1
+            - cell "8m / 8m" [ref=e422]
+            - cell "Available" [ref=e423]
+            - cell "776 B" [ref=e425]
+            - cell [ref=e426]:
+              - button "Reload" [ref=e427] [cursor=pointer]
+              - button "Reset" [ref=e428] [cursor=pointer]
+      - generic [ref=e429]: Refresh and reset rebuild from the source. Reads continue on the last good snapshot until activation.
+    - generic [ref=e430]:
+      - generic [ref=e431]:
+        - generic [ref=e432]:
+          - generic [ref=e433]:
+            - heading "Authority & freshness" [level=2] [ref=e434]
+            - paragraph [ref=e435]: Identity and publication state
+          - generic [ref=e436]: Local
+        - generic [ref=e437]:
+          - generic [ref=e438]:
+            - term [ref=e439]: Cluster identity
+            - definition [ref=e440]: af2a2cb3-b6af-46b7-b723-6e868f6f417c
+          - generic [ref=e441]:
+            - term [ref=e442]: Node
+            - definition [ref=e443]: Standalone
+          - generic [ref=e444]:
+            - term [ref=e445]: Epoch / generation
+            - definition [ref=e446]: — / 1
+          - generic [ref=e447]:
+            - term [ref=e448]: Metadata verification
+            - definition [ref=e449]: Verified · 1s
+          - generic [ref=e450]:
+            - term [ref=e451]: SQL mutations
+            - definition [ref=e452]: Unavailable
+          - generic [ref=e453]:
+            - term [ref=e454]: Build
+            - definition [ref=e455]: "{\"state\":\"idle\"}"
+      - generic [ref=e456]:
+        - generic [ref=e457]:
+          - generic [ref=e458]:
+            - heading "Server memory" [level=2] [ref=e459]
+            - paragraph [ref=e460]: Native process counters
+          - generic [ref=e461]: LIVE
+        - generic [ref=e462]:
+          - generic [ref=e463]:
+            - term [ref=e464]: Working set
+            - definition [ref=e465]: 17.3 MiB
+          - generic [ref=e466]:
+            - term [ref=e467]: Private commit
+            - definition [ref=e468]: 4.5 MiB
+          - generic [ref=e469]:
+            - term [ref=e470]: Host available
+            - definition [ref=e471]: 15,119.9 MiB
+        - generic [ref=e472]: Mapped pages can appear in several working sets. Private commit is the better measure of per-process allocation.
+    - generic [ref=e44]:
+      - text: DCS CACHE
+      - link "Liveness ↗" [ref=e46] [cursor=pointer]:
+        - /url: /health/live

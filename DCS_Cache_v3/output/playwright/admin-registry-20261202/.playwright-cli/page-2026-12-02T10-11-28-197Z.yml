@@ -1,0 +1,85 @@
+- generic [ref=f1e3]:
+  - complementary [ref=f1e4]:
+    - link "D" [ref=f1e5] [cursor=pointer]:
+      - /url: /admin
+    - navigation "Main navigation" [ref=f1e7]:
+      - button "◫ Overview" [ref=f1e8] [cursor=pointer]:
+        - generic [ref=f1e9]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=f1e10] [cursor=pointer]:
+        - generic [ref=f1e11]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [active] [ref=f1e12] [cursor=pointer]:
+        - generic [ref=f1e13]: ↻
+        - text: Operations
+  - main [ref=f1e14]:
+    - generic [ref=f1e15]:
+      - generic [ref=f1e16]: Workspace / Operations
+      - generic [ref=f1e17]: Connected
+    - generic [ref=f1e19]:
+      - generic [ref=f1e20]: SERVICE WORKSPACE
+      - heading "Operations" [level=1] [ref=f1e229]
+      - paragraph [ref=f1e22]: Manage durable refreshes and SQL source changes.
+    - generic [ref=f1e23]:
+      - generic [ref=f1e24]:
+        - strong [ref=f1e25]: synthetic-ui-fixture
+        - paragraph [ref=f1e26]: "Access: administrator · datasets 1, 2, 3, 17, 29, 31"
+      - generic [ref=f1e27]:
+        - generic [ref=f1e28]: Bearer token
+        - textbox "Bearer token" [ref=f1e29]:
+          - /placeholder: Bearer token · held in memory only
+          - text: ui-fixture-only-admin
+        - button "Reconnect" [ref=f1e39] [cursor=pointer]
+        - button "Disconnect" [ref=f1e40] [cursor=pointer]
+    - generic [ref=f1e230]:
+      - generic [ref=f1e231]:
+        - generic [ref=f1e232]:
+          - heading "SQL source mutation" [level=2] [ref=f1e233]
+          - paragraph [ref=f1e234]: Writes commit to SQL before a refreshed generation becomes active.
+        - generic [ref=f1e235]: SQL writer unavailable
+      - generic [ref=f1e236]:
+        - generic [ref=f1e237]:
+          - text: Dataset
+          - combobox "Dataset" [ref=f1e238]:
+            - option "wealth_clients" [selected]
+            - option "geo_locations"
+            - option "payment_frequency"
+            - option "blocked_accounts"
+            - option "account_flags"
+            - option "wide_rows"
+        - generic [ref=f1e239]:
+          - text: Action
+          - combobox "Action" [ref=f1e240]:
+            - option "create" [selected]
+            - option "delete"
+        - generic [ref=f1e241]:
+          - text: JSON payload
+          - textbox "JSON payload" [ref=f1e242]: "{ \"account_number\": 10000000002 }"
+        - generic [ref=f1e243]:
+          - text: Idempotency key
+          - generic [ref=f1e244]: Reuse this key when retrying an uncertain outcome.
+          - textbox "Idempotency key Reuse this key when retrying an uncertain outcome." [ref=f1e245]: 2333c5f4-b584-4536-8352-533cd8c8c4cd
+        - generic [ref=f1e246]:
+          - button "Submit mutation" [disabled] [ref=f1e247]
+          - button "New operation key" [ref=f1e248] [cursor=pointer]
+    - generic [ref=f1e249]:
+      - generic [ref=f1e251]:
+        - heading "Operation history" [level=2] [ref=f1e252]
+        - paragraph [ref=f1e253]: Durable intent and activation status · updates every 3 seconds
+      - table [ref=f1e255]:
+        - rowgroup [ref=f1e256]:
+          - row [ref=f1e257]:
+            - columnheader "OPERATION" [ref=f1e258]
+            - columnheader "DATASET" [ref=f1e259]
+            - columnheader "ACTION" [ref=f1e260]
+            - columnheader "STATUS" [ref=f1e261]
+        - rowgroup [ref=f1e262]:
+          - row [ref=f1e263]:
+            - cell "10486de2-da98-4df1-9c3e-54e9539c635d" [ref=f1e264]
+            - cell "29" [ref=f1e265]
+            - cell "reload" [ref=f1e266]
+            - cell "active" [ref=f1e267]
+    - generic [ref=f1e36]:
+      - text: DCS CACHE
+      - link "Liveness ↗" [ref=f1e37] [cursor=pointer]:
+        - /url: /health/live

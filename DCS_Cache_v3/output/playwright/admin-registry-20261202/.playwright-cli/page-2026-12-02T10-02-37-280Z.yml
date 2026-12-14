@@ -1,0 +1,78 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "D DCS CACHE CONTROL" [ref=e5] [cursor=pointer]:
+      - /url: /admin
+      - generic [ref=e6]: D
+      - generic [ref=e7]:
+        - text: DCS
+        - generic [ref=e8]: CACHE CONTROL
+    - generic [ref=e9]: WORKSPACE
+    - navigation "Main navigation" [ref=e10]:
+      - button "◫ Overview" [ref=e11] [cursor=pointer]:
+        - generic [ref=e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=e13] [cursor=pointer]:
+        - generic [ref=e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [ref=e15] [cursor=pointer]:
+        - generic [ref=e16]: ↻
+        - text: Operations
+    - generic [ref=e17]:
+      - text: Immutable snapshots
+      - paragraph [ref=e19]: Rust service · Vue 3 console
+  - main [ref=e20]:
+    - generic [ref=e21]:
+      - generic [ref=e22]: Workspace / Query explorer
+      - generic [ref=e23]:
+        - text: Connected
+        - generic [ref=e47]: Updated 12:02:36 PM
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]: SERVICE WORKSPACE
+        - heading "Query explorer" [level=1] [ref=e238]
+        - paragraph [ref=e29]: Inspect a lookup against the active immutable generation.
+      - button "↻ Refresh" [ref=e30] [cursor=pointer]
+    - generic [ref=e31]:
+      - generic [ref=e32]:
+        - strong [ref=e33]: synthetic-ui-fixture
+        - paragraph [ref=e34]: "Access: administrator · datasets 1, 2, 3, 17, 29, 31"
+      - generic [ref=e35]:
+        - generic [ref=e36]: Bearer token
+        - textbox "Bearer token" [ref=e37]:
+          - /placeholder: Bearer token · held in memory only
+          - text: ui-fixture-only-admin
+        - button "Reconnect" [ref=e48] [cursor=pointer]
+        - button "Disconnect" [ref=e49] [cursor=pointer]
+    - generic [ref=e239]:
+      - generic [ref=e240]:
+        - generic [ref=e241]:
+          - heading "Run a lookup" [level=2] [ref=e242]
+          - paragraph [ref=e243]: REST lookup · exact Int64 account numbers supported
+        - generic [ref=e256]: 5.20 ms browser round trip
+      - generic [ref=e244]:
+        - generic [ref=e245]:
+          - text: Dataset
+          - combobox "Dataset" [ref=e246]:
+            - option "wealth_clients"
+            - option "geo_locations"
+            - option "payment_frequency"
+            - option "blocked_accounts"
+            - option "account_flags" [selected]
+            - option "wide_rows"
+        - generic [ref=e247]:
+          - text: Operation
+          - combobox "Operation" [ref=e248]:
+            - option "Exists" [selected]
+            - option "Fetch value"
+        - generic [ref=e249]:
+          - text: account number
+          - textbox "account number" [ref=e250]: "99"
+        - button "Run lookup →" [ref=e252] [cursor=pointer]
+      - generic [ref=e253]:
+        - generic [ref=e254]: RESPONSE
+        - generic [ref=e255]: "{ \"cluster_id\": \"af2a2cb3-b6af-46b7-b723-6e868f6f417c\", \"results\": [ { \"dataset_id\": 17, \"error\": null, \"freshness_unknown\": false, \"generation\": 1, \"snapshot_created_unix_ms\": 1796205682975, \"source_read_unix_ms\": 1796205682957, \"stale\": false, \"status\": \"found\", \"value\": null } ] }"
+    - generic [ref=e44]:
+      - text: DCS CACHE
+      - generic [ref=e45]: Snapshot-backed lookups. Independently refreshed datasets.
+      - link "Liveness ↗" [ref=e46] [cursor=pointer]:
+        - /url: /health/live

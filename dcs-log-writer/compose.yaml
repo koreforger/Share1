@@ -1,0 +1,84 @@
+name: dcs-log-writer
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:-DemoOnly_Strong_Pass123!}
+    ports: ["127.0.0.1:14335:1433"]
+    mem_limit: 3g
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: [CMD-SHELL, '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" -b -o /dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    ports: ["127.0.0.1:19092:19092"]
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,HOST://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://127.0.0.1:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+    healthcheck:
+      test: [CMD-SHELL, 'kafka-topics --bootstrap-server kafka:9092 --list >/dev/null 2>&1']
+      interval: 5s
+      timeout: 10s
+      retries: 40
+  sql-init:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    depends_on:
+      sql: {condition: service_healthy}
+    environment:
+      SQL_PASSWORD: ${SQL_PASSWORD:-DemoOnly_Strong_Pass123!}
+    volumes: ["./sql:/scripts:ro"]
+    entrypoint: [/bin/bash, -c]
+    command: ['/opt/mssql-tools18/bin/sqlcmd -S sql -U sa -P "$$SQL_PASSWORD" -C -b -i /scripts/init.sql']
+  kafka-init:
+    image: confluentinc/cp-kafka:7.6.1
+    depends_on:
+      kafka: {condition: service_healthy}
+    entrypoint: [kafka-topics]
+    command: [--bootstrap-server, kafka:9092, --create, --if-not-exists, --topic, demo.transactions, --partitions, "1", --replication-factor, "1"]
+  consumer:
+    build: .
+    image: dcs-log-writer:demo
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      SQL_HOST: sql
+      SQL_PORT: "1433"
+      SQL_PASSWORD: ${SQL_PASSWORD:-DemoOnly_Strong_Pass123!}
+      HTTP_BIND: "0.0.0.0:8080"
+      API_TOKEN: ${API_TOKEN:-local-demo-api-token-change-before-sharing}
+      CONFIG_DIR: /data/config
+      DATA_DIR: /data/events
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["service-data:/data"]
+    depends_on:
+      sql-init: {condition: service_completed_successfully}
+      kafka-init: {condition: service_completed_successfully}
+  publisher:
+    image: dcs-log-writer:demo
+    profiles: [tools]
+    entrypoint: [dcs-log-writer, publish]
+    environment:
+      KAFKA_BROKERS: kafka:9092
+volumes:
+  sql-data:
+  kafka-data:
+  service-data:
+
+

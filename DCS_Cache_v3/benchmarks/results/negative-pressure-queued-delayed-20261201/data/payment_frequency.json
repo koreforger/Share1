@@ -1,0 +1,4 @@
+[
+  { "account_number": 10000000001, "value": { "profile": 1, "nid": 100, "exception_code": 0, "payments_in_window": 12, "session_guid": "00112233-4455-6677-8899-aabbccddeeff" } },
+  { "account_number": 10000000002, "value": { "profile": 2, "nid": 200, "exception_code": 7, "payments_in_window": 3, "session_guid": "ffeeddcc-bbaa-9988-7766-554433221100" } }
+]

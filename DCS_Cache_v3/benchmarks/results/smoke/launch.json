@@ -1,0 +1,58 @@
+{
+  "ServerExecutableSha256": "615AFC997A6D524963460A95D4B1AF11485BA136D4235DE10E7E5AE0E614478E",
+  "CoLocated": true,
+  "Dataset": {
+    "Version": 1,
+    "Kind": "generated",
+    "WealthCount": 1000000,
+    "PaymentCount": 10000,
+    "GeoCount": 10000,
+    "WealthRecords": 1000000
+  },
+  "Health": {
+    "datasets": [
+      {
+        "contract": {
+          "id": 1,
+          "key_type": "WealthClientsKey",
+          "kind": "int64_set",
+          "name": "wealth_clients",
+          "schema_version": 1,
+          "value_type": null
+        },
+        "record_count": 1000000
+      },
+      {
+        "contract": {
+          "id": 2,
+          "key_type": "GeoLocationKey",
+          "kind": "spatial_set",
+          "name": "geo_locations",
+          "schema_version": 1,
+          "value_type": null
+        },
+        "record_count": 10000
+      },
+      {
+        "contract": {
+          "id": 3,
+          "key_type": "WealthClientsKey",
+          "kind": "fixed_map",
+          "name": "payment_frequency",
+          "schema_version": 1,
+          "value_type": "PaymentFrequencyValue"
+        },
+        "record_count": 10000
+      }
+    ],
+    "generation": 1,
+    "generation_scope": "process_lifetime",
+    "loaded_unix_ms": 1796073976140,
+    "mode": "standalone",
+    "source_freshness": "unknown",
+    "status": "ready"
+  },
+  "StartupSeconds": 0.684686,
+  "DataBytes": 14162131.0,
+  "StartedLocal": "2026-11-30T23:26:16.6487014+02:00"
+}

@@ -1,0 +1,12 @@
+/target/
+/generated/
+*.log
+/dotnet/**/bin/
+/dotnet/**/obj/
+/dotnet/artifacts/
+/benchmarks/data*/
+/.local/
+/snapshots/
+/web/node_modules/
+/artifacts/
+

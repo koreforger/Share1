@@ -1,0 +1,1 @@
+module.exports={content:['./web/index.html','./web/app.js'],theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif'],mono:['JetBrains Mono','ui-monospace','monospace']},colors:{slatebg:'#090d16',panel:'#0f1623',panel2:'#141d2e',borderline:'#1e2a3f',accent:'#38bdf8',rust:'#f97316'}}}};

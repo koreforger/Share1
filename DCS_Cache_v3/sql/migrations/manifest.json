@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "migrations": [
+    {
+      "version": 1,
+      "file": "001-baseline.sql"
+    },
+    {
+      "version": 2,
+      "file": "002-reservation-revisions.sql"
+    },
+    {
+      "version": 3,
+      "file": "003-dataset-registry.sql"
+    },
+    {
+      "version": 4,
+      "file": "004-partial-publication.sql"
+    },
+    {
+      "version": 5,
+      "file": "005-retention.sql"
+    },
+    {
+      "version": 6,
+      "file": "006-schema-decoders.sql"
+    }
+  ]
+}

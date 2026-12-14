@@ -1,0 +1,87 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "D" [ref=e283] [cursor=pointer]:
+      - /url: /admin
+    - navigation "Main navigation" [ref=e10]:
+      - button "◫ Overview" [ref=e11] [cursor=pointer]:
+        - generic [ref=e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=e13] [cursor=pointer]:
+        - generic [ref=e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [ref=e15] [cursor=pointer]:
+        - generic [ref=e16]: ↻
+        - text: Operations
+  - main [ref=e20]:
+    - generic [ref=e21]:
+      - generic [ref=e22]: Workspace / Operations
+      - generic [ref=e23]: Connected
+    - generic [ref=e26]:
+      - generic [ref=e27]: SERVICE WORKSPACE
+      - heading "Operations" [level=1] [ref=e473]
+      - paragraph [ref=e29]: Manage durable refreshes and SQL source changes.
+    - generic [ref=e31]:
+      - generic [ref=e32]:
+        - strong [ref=e33]: synthetic-ui-fixture
+        - paragraph [ref=e34]: "Access: administrator · datasets 1, 2, 3, 17, 29, 31"
+      - generic [ref=e35]:
+        - generic [ref=e36]: Bearer token
+        - textbox "Bearer token" [ref=e37]:
+          - /placeholder: Bearer token · held in memory only
+          - text: ui-fixture-only-admin
+        - button "Reconnect" [ref=e48] [cursor=pointer]
+        - button "Disconnect" [ref=e49] [cursor=pointer]
+    - generic [ref=e474]:
+      - generic [ref=e475]:
+        - generic [ref=e476]:
+          - heading "SQL source mutation" [level=2] [ref=e477]
+          - paragraph [ref=e478]: Writes commit to SQL before a refreshed generation becomes active.
+        - generic [ref=e479]: SQL writer unavailable
+      - generic [ref=e480]:
+        - generic [ref=e481]:
+          - text: Dataset
+          - combobox "Dataset" [ref=e482]:
+            - option "wealth_clients"
+            - option "geo_locations"
+            - option "payment_frequency"
+            - option "blocked_accounts"
+            - option "account_flags" [selected]
+            - option "wide_rows"
+        - generic [ref=e483]:
+          - text: Action
+          - combobox "Action" [ref=e484]:
+            - option "create" [selected]
+            - option "update"
+            - option "delete"
+        - generic [ref=e485]:
+          - text: JSON payload
+          - textbox "JSON payload" [ref=e486]: "{ \"account_number\": 10000000002, \"value\": { \"enabled\": true, \"score\": 0, \"counter\": 0, \"session_guid\": \"00112233-4455-6677-8899-aabbccddeeff\" } }"
+        - generic [ref=e487]:
+          - text: Idempotency key
+          - generic [ref=e488]: Reuse this key when retrying an uncertain outcome.
+          - textbox "Idempotency key Reuse this key when retrying an uncertain outcome." [ref=e489]: 18457dd7-3f09-42a1-aff8-5d9fff6077af
+        - generic [ref=e490]:
+          - button "Submit mutation" [disabled] [ref=e491]
+          - button "New operation key" [ref=e492] [cursor=pointer]
+    - generic [ref=e493]:
+      - generic [ref=e495]:
+        - heading "Operation history" [level=2] [ref=e496]
+        - paragraph [ref=e497]: Durable intent and activation status · updates every 3 seconds
+      - table [ref=e499]:
+        - rowgroup [ref=e500]:
+          - row [ref=e501]:
+            - columnheader "OPERATION" [ref=e502]
+            - columnheader "DATASET" [ref=e503]
+            - columnheader "ACTION" [ref=e504]
+            - columnheader "STATUS" [ref=e505]
+        - rowgroup [ref=e506]:
+          - row [ref=e507]:
+            - cell "10486de2-da98-4df1-9c3e-54e9539c635d" [ref=e508]
+            - cell "29" [ref=e509]
+            - cell "reload" [ref=e510]
+            - cell "pending" [ref=e511]
+      - generic [ref=e513]: "{ \"action\": \"reload\", \"caller\": \"synthetic-ui-fixture\", \"created_unix_ms\": 1796206209112, \"dataset_id\": 29, \"fingerprint\": \"4d8e97563308ed5ee9b9672dd7b161206fde49dbc55e677b2fc4d6e52f78cae9\", \"key\": \"1b56d644-eb74-45a8-8bd9-0207da5f6389\", \"operation_id\": \"10486de2-da98-4df1-9c3e-54e9539c635d\", \"state\": \"pending\" }"
+    - generic [ref=e44]:
+      - text: DCS CACHE
+      - link "Liveness ↗" [ref=e46] [cursor=pointer]:
+        - /url: /health/live

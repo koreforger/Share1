@@ -1,0 +1,51 @@
+- generic [ref=f1e3]:
+  - complementary [ref=f1e4]:
+    - link "D DCS CACHE CONTROL" [ref=f1e5] [cursor=pointer]:
+      - /url: /admin
+      - generic [ref=f1e6]: D
+      - generic [ref=f1e7]:
+        - text: DCS
+        - generic [ref=f1e8]: CACHE CONTROL
+    - generic [ref=f1e9]: WORKSPACE
+    - navigation "Main navigation" [ref=f1e10]:
+      - button "◫ Overview" [ref=f1e11] [cursor=pointer]:
+        - generic [ref=f1e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=f1e13] [cursor=pointer]:
+        - generic [ref=f1e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [ref=f1e15] [cursor=pointer]:
+        - generic [ref=f1e16]: ↻
+        - text: Operations
+    - generic [ref=f1e17]:
+      - text: Immutable snapshots
+      - paragraph [ref=f1e19]: Rust service · Vue 3 console
+  - main [ref=f1e20]:
+    - generic [ref=f1e21]:
+      - generic [ref=f1e22]: Workspace / Overview
+      - generic [ref=f1e23]: Disconnected
+    - generic [ref=f1e25]:
+      - generic [ref=f1e26]:
+        - generic [ref=f1e27]: SERVICE WORKSPACE
+        - heading "Cache overview" [level=1] [ref=f1e28]
+        - paragraph [ref=f1e29]: A live view of your datasets, generations and service health.
+      - button "↻ Refresh" [disabled] [ref=f1e30]
+    - generic [ref=f1e31]:
+      - generic [ref=f1e32]:
+        - strong [ref=f1e33]: Connect to the service
+        - paragraph [ref=f1e34]: Use a bearer token for protected APIs. Local anonymous reading may be enabled.
+      - generic [ref=f1e35]:
+        - generic [ref=f1e36]: Bearer token
+        - textbox "Bearer token" [ref=f1e37]:
+          - /placeholder: Bearer token · held in memory only
+        - button "Connect" [ref=f1e38] [cursor=pointer]
+    - alert [ref=f1e39]: valid bearer identity required
+    - generic [ref=f1e40]:
+      - generic [ref=f1e41]: ◫
+      - heading "Connect to inspect your cache" [level=2] [ref=f1e42]
+      - paragraph [ref=f1e43]: The console uses this service’s APIs and your current identity.
+    - generic [ref=f1e44]:
+      - text: DCS CACHE
+      - generic [ref=f1e45]: Snapshot-backed lookups. Independently refreshed datasets.
+      - link "Liveness ↗" [ref=f1e46] [cursor=pointer]:
+        - /url: /health/live

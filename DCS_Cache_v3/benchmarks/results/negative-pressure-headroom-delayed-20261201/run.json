@@ -1,0 +1,16 @@
+{
+  "State": "running",
+  "StartedUtc": "2026-12-01T14:35:29.0406594+00:00",
+  "Clients": 4,
+  "Concurrency": 4,
+  "Capacity": 100000,
+  "Duration": 125,
+  "Rate": 500,
+  "ServerProcessId": 40092,
+  "ClientProcessIds": [
+    37620,
+    29660,
+    30844,
+    12368
+  ]
+}

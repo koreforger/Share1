@@ -1,0 +1,237 @@
+{
+  "ReportVersion": 1,
+  "StartedUtc": "2026-11-30T21:26:16.9070829+00:00",
+  "FinishedUtc": "2026-11-30T21:26:23.1753982+00:00",
+  "Passed": true,
+  "Interrupted": false,
+  "Environment": {
+    "Runtime": ".NET 8.0.34",
+    "OS": "Microsoft Windows 10.0.26300",
+    "Architecture": "X64",
+    "LogicalProcessors": 20,
+    "Frequency": 10000000
+  },
+  "Options": {
+    "Command": "stress",
+    "Endpoint": "http://127.0.0.1:17198/",
+    "Concurrency": [
+      1,
+      8
+    ],
+    "BatchSize": 10,
+    "Duration": 2,
+    "Warmup": 1,
+    "Rate": 0,
+    "HitRatio": 0.5,
+    "Timeout": 10,
+    "MaxP99": null,
+    "Workload": "mixed",
+    "Distribution": "uniform",
+    "Seed": 42,
+    "Manifest": "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\benchmarks\\data-1000000-10000-10000\\workload.json",
+    "Output": "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\benchmarks\\results\\smoke\\stress.json",
+    "ServerPid": 14820,
+    "DataDir": "benchmarks/data",
+    "WealthCount": 1000000,
+    "PaymentCount": 10000,
+    "GeoCount": 10000,
+    "Account": 10000000001,
+    "Latitude": -26.2041,
+    "Longitude": 28.0473,
+    "Distance": 500
+  },
+  "Dataset": {
+    "Version": 1,
+    "Kind": "generated",
+    "WealthCount": 1000000,
+    "PaymentCount": 10000,
+    "GeoCount": 10000,
+    "WealthRecords": 1000000
+  },
+  "ServerStatusBeforeTest": {
+    "datasets": [
+      {
+        "contract": {
+          "id": 1,
+          "key_type": "WealthClientsKey",
+          "kind": "int64_set",
+          "name": "wealth_clients",
+          "schema_version": 1,
+          "value_type": null
+        },
+        "record_count": 1000000
+      },
+      {
+        "contract": {
+          "id": 2,
+          "key_type": "GeoLocationKey",
+          "kind": "spatial_set",
+          "name": "geo_locations",
+          "schema_version": 1,
+          "value_type": null
+        },
+        "record_count": 10000
+      },
+      {
+        "contract": {
+          "id": 3,
+          "key_type": "WealthClientsKey",
+          "kind": "fixed_map",
+          "name": "payment_frequency",
+          "schema_version": 1,
+          "value_type": "PaymentFrequencyValue"
+        },
+        "record_count": 10000
+      }
+    ],
+    "generation": 1,
+    "generation_scope": "process_lifetime",
+    "loaded_unix_ms": 1796073976140,
+    "mode": "standalone",
+    "source_freshness": "unknown",
+    "status": "ready"
+  },
+  "Notes": [
+    "Latency includes client batch construction, HTTP, decoding and verification; it is per request, not per lookup.",
+    "Histograms use 1% logarithmic buckets; all completed/failed/canceled requests are included.",
+    "Closed-loop load self-throttles during stalls. Open-loop scheduled latency includes scheduling delay; dropped arrivals are reported separately and have no latency sample.",
+    "Throughput uses elapsed measurement time including drain of in-flight requests. Offered scheduling duration is reported separately.",
+    "Local generator and server share resources. This is JSON HTTP with in-memory indexes, not mmap or SQL performance."
+  ],
+  "Phases": [
+    {
+      "Concurrency": 1,
+      "SchedulingWindowSeconds": 2,
+      "ElapsedIncludingDrainSeconds": 2.0003136,
+      "OfferedRequests": 8097,
+      "DroppedRequests": 0,
+      "Requests": 8097,
+      "SuccessfulRequests": 8097,
+      "FailedRequests": 0,
+      "CanceledRequests": 0,
+      "ValidatedOperations": 80970,
+      "AttemptedOperations": 80970,
+      "DroppedOperations": 0,
+      "Mismatches": 0,
+      "Found": 40388,
+      "NotFound": 40582,
+      "MinGeneration": 1,
+      "MaxGeneration": 1,
+      "RequestsPerSecond": 4047.8652947217874,
+      "OperationsPerSecond": 40478.65294721787,
+      "P50Ms": 0.23809790847917392,
+      "P95Ms": 0.358040294387628,
+      "P99Ms": 0.4874100646601972,
+      "ScheduledP99Ms": 0.4874100646601972,
+      "RequestLatency": {
+        "Count": 8097,
+        "MeanMs": 0.2454303569223164,
+        "MinMs": 0.0658,
+        "P50Ms": 0.23809790847917392,
+        "P95Ms": 0.358040294387628,
+        "P99Ms": 0.4874100646601972,
+        "MaxMs": 2.6908,
+        "BucketRelativeError": 0.01
+      },
+      "ScheduledRequestLatency": {
+        "Count": 8097,
+        "MeanMs": 0.2456077559589962,
+        "MinMs": 0.0659,
+        "P50Ms": 0.23809790847917392,
+        "P95Ms": 0.3616206973315043,
+        "P99Ms": 0.4874100646601972,
+        "MaxMs": 2.6909,
+        "BucketRelativeError": 0.01
+      },
+      "Resources": {
+        "ClientCpuSeconds": 2.8125,
+        "ClientCpuCoreEquivalents": 1.4060295345689795,
+        "ClientSampledPeakWorkingSetBytes": 66293760,
+        "ClientAllocatedBytes": 156714696,
+        "ClientGen0Collections": 13,
+        "ClientGen1Collections": 0,
+        "ClientGen2Collections": 0,
+        "ServerCpuSeconds": 0.921875,
+        "ServerCpuCoreEquivalents": 0.4608652363309433,
+        "ServerSampledPeakWorkingSetBytes": 18038784,
+        "ServerResourceError": null,
+        "SamplingIntervalMs": 250
+      },
+      "Errors": {},
+      "OperationMix": {
+        "WealthExists": 48708,
+        "PaymentFetch": 16074,
+        "GeoExists": 8247,
+        "GeoIsCloseTo": 7941
+      },
+      "Passed": true
+    },
+    {
+      "Concurrency": 8,
+      "SchedulingWindowSeconds": 2,
+      "ElapsedIncludingDrainSeconds": 2.0002907,
+      "OfferedRequests": 68655,
+      "DroppedRequests": 0,
+      "Requests": 68655,
+      "SuccessfulRequests": 68655,
+      "FailedRequests": 0,
+      "CanceledRequests": 0,
+      "ValidatedOperations": 686550,
+      "AttemptedOperations": 686550,
+      "DroppedOperations": 0,
+      "Mismatches": 0,
+      "Found": 343230,
+      "NotFound": 343320,
+      "MinGeneration": 1,
+      "MaxGeneration": 1,
+      "RequestsPerSecond": 34322.51122299374,
+      "OperationsPerSecond": 343225.1122299374,
+      "P50Ms": 0.20508550842627188,
+      "P95Ms": 0.3509854861166827,
+      "P99Ms": 1.1243198818258624,
+      "ScheduledP99Ms": 1.1243198818258624,
+      "RequestLatency": {
+        "Count": 68655,
+        "MeanMs": 0.23214639137717574,
+        "MinMs": 0.1027,
+        "P50Ms": 0.20508550842627188,
+        "P95Ms": 0.3509854861166827,
+        "P99Ms": 1.1243198818258624,
+        "MaxMs": 2.5121,
+        "BucketRelativeError": 0.01
+      },
+      "ScheduledRequestLatency": {
+        "Count": 68655,
+        "MeanMs": 0.23223003714223273,
+        "MinMs": 0.1028,
+        "P50Ms": 0.20508550842627188,
+        "P95Ms": 0.3544953409778495,
+        "P99Ms": 1.1243198818258624,
+        "MaxMs": 2.5122,
+        "BucketRelativeError": 0.01
+      },
+      "Resources": {
+        "ClientCpuSeconds": 6.65625,
+        "ClientCpuCoreEquivalents": 3.3276413273330725,
+        "ClientSampledPeakWorkingSetBytes": 74362880,
+        "ClientAllocatedBytes": 1327576072,
+        "ClientGen0Collections": 134,
+        "ClientGen1Collections": 0,
+        "ClientGen2Collections": 0,
+        "ServerCpuSeconds": 6.984375,
+        "ServerCpuCoreEquivalents": 3.4916799843142803,
+        "ServerSampledPeakWorkingSetBytes": 19214336,
+        "ServerResourceError": null,
+        "SamplingIntervalMs": 250
+      },
+      "Errors": {},
+      "OperationMix": {
+        "WealthExists": 412652,
+        "PaymentFetch": 137036,
+        "GeoExists": 68676,
+        "GeoIsCloseTo": 68186
+      },
+      "Passed": true
+    }
+  ]
+}

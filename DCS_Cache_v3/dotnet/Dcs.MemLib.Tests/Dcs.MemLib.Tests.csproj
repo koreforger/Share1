@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dcs.MemLib/Dcs.MemLib.csproj" />
+    <ProjectReference Include="../Dcs.MemLib.Sample/Dcs.MemLib.Sample.csproj" />
+    <ProjectReference Include="../Dcs.MemLib.DependencyInjection/Dcs.MemLib.DependencyInjection.csproj" />
+  </ItemGroup>
+</Project>

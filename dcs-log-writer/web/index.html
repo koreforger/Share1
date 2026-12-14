@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>PulseBridge 3NF — Rust Kafka → SQL Server Ingestion Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+<style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b101b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #23314a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334669;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+    .code-editor {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      tab-size: 2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slatebg text-slate-200 selection:bg-sky-500/30 selection:text-sky-200">
+
+  <div id="connection-banner" role="status" class="bg-panel2 border-b border-borderline px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+    <span id="connection-state">Connecting to API…</span><span class="flex gap-2 items-center"><a href="/openapi.json" target="_blank" class="text-sky-400">OpenAPI</a><a href="/api/schema" target="_blank" class="text-sky-400">Config schema</a><button id="btn-token" class="text-sky-400">API token</button><button id="btn-download" class="text-sky-400">Export config</button><button id="btn-reload" class="text-sky-400">Reload mappings</button></span>
+  </div>
+  <dialog id="token-dialog" class="bg-panel text-slate-200 border border-borderline rounded-xl p-6"><form id="token-form"><label class="block mb-2" for="api-token">API bearer token</label><input id="api-token" type="password" autocomplete="off" class="bg-panel2 border border-borderline rounded p-2"/><div class="mt-3 flex gap-3"><button type="submit" class="text-sky-400">Connect</button><button type="button" id="token-close">Cancel</button></div></form></dialog>
+  <!-- Toast Notification Container (replaces native alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Pending Restart Banner -->
+  <div id="restart-banner" class="hidden bg-amber-500/10 border-b border-amber-500/30 text-amber-200 px-4 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-xs font-semibold">!</span>
+        <span>
+          <strong class="font-semibold text-amber-100">Configuration staged on disk:</strong>
+          <span id="restart-reason-text" class="text-amber-200/90">Mapping or runtime settings updated. Restart required to apply worker/writer changes.</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-restart-service" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          Drain & Restart Pipeline
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-[#0b101b]/95 backdrop-blur border-b border-borderline">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand + Rust Service Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500/20 via-sky-500/15 to-indigo-500/20 border border-orange-500/40 flex items-center justify-center shrink-0">
+          <!-- Inline SVG Gear/Pipeline Icon -->
+          <svg class="w-5 h-5 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h10m-10 6h16"/>
+            <circle cx="18" cy="12" r="2.5" class="fill-sky-400/20 stroke-sky-400"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-white text-base sm:text-lg">PulseBridge <span class="text-orange-400 font-mono text-sm">3NF</span></span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800/90 text-slate-300 border border-slate-700/80">
+              Rust / Tokio / SQL Server
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono truncate">
+            <span id="header-instance-id">local service</span>
+            <span>•</span>
+            <span id="header-uptime">connecting…</span>
+            <span class="hidden sm:inline">•</span>
+            <span id="header-kafka-topic" class="hidden sm:inline text-sky-400/90">topic: connecting...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary View Switcher -->
+      <nav class="flex items-center gap-1 bg-panel p-1 rounded-xl border border-borderline">
+        <button data-view="overview" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button data-view="mappings" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+          <span>Mappings</span>
+          <span id="override-count-badge" class="hidden sm:inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+        </button>
+        <button data-view="runtime" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Runtime</span>
+        </button>
+      </nav>
+
+      <!-- Live Simulation & Quick Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle-sim" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35">
+          <span id="sim-dot" class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+          <span id="sim-label">Live refresh: ON</span>
+        </button>
+        <button id="btn-force-flush" title="Force immediate microbatch flush on single SQL writer" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-medium bg-panel hover:bg-panel2 text-slate-300 border border-borderline transition items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Flush Now
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="max-w-[1600px] mx-auto w-full px-4 sm:px-6 pt-3 flex gap-4 text-xs text-slate-400"><span>Rates are averages since process start</span><button id="btn-dlq" class="text-sky-400">Dead letters & health</button><button id="btn-demo-publish" class="text-sky-400">Publish 12 demo messages</button></nav>
+  <!-- Main Content Area -->
+  <main id="console-main" hidden class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- =========================================================
+         VIEW 1: OVERVIEW & LIVE TELEMETRY DASHBOARD
+    ========================================================== -->
+    <section id="view-overview" class="space-y-6">
+
+      <!-- Top KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <!-- KPI 1: Kafka Throughput -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Kafka Throughput</span>
+            <span class="font-mono text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">rdkafka</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-msg-rate">0</div>
+            <span class="text-xs text-slate-400 font-mono">msg/s</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Total consumed</span>
+            <span id="kpi-total-msgs" class="text-slate-200 tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: DoNotStore Ignored -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">DoNotStore Ignored</span>
+            <span class="font-mono text-purple-300 bg-purple-500/10 px-1.5 py-0.5 rounded border border-purple-500/20">PRE-FILTER</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-dns-pct">0.0%</div>
+            <span class="text-xs text-slate-400 font-mono">dropped</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Skipped records</span>
+            <span id="kpi-dns-count" class="text-purple-300 tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Microbatch Flush Rate -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Microbatch Flushes</span>
+            <span class="font-mono text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">TVP BATCH</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-flush-rate">0.0</div>
+            <span class="text-xs text-slate-400 font-mono">batches/s</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Avg rows / batch</span>
+            <span id="kpi-avg-batch" class="text-emerald-300 tabular-nums">0.0</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Single-Writer SQL Latency -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Single Writer SQL</span>
+            <span class="font-mono text-orange-300 bg-orange-500/10 px-1.5 py-0.5 rounded border border-orange-500/20">1 WRITER</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-2xl font-bold text-white tabular-nums font-mono" id="kpi-sql-ms">0.0</div>
+            <span class="text-xs text-slate-400 font-mono">ms / batch</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Writer queue depth</span>
+            <span id="kpi-writer-q" class="text-slate-200 tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- KPI 5: Global Monotonic i64 Key -->
+        <div class="bg-panel border border-borderline rounded-2xl p-4 flex flex-col justify-between sm:col-span-2 xl:col-span-1">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium uppercase tracking-wider text-[11px]">Global i64 Key</span>
+            <span id="kpi-key-mode-pill" class="font-mono text-sky-300 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">ATOMIC_I64</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="text-xl font-bold text-white tabular-nums font-mono truncate" id="kpi-current-key">0</div>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-borderline/70 pt-2">
+            <span>Block remaining</span>
+            <span id="kpi-block-rem" class="text-sky-300 tabular-nums">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline Topology & Single SQL Writer Row -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- Pipeline & Concurrency Topology (7 cols) -->
+        <div class="xl:col-span-7 bg-panel border border-borderline rounded-2xl p-5 flex flex-col justify-between space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold text-white">Pipeline & Concurrency Topology</h2>
+              <p class="text-xs text-slate-400">Bounded channels enforce backpressure across configurable consumer/worker pools into a single sequential SQL writer.</p>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-panel2 border border-borderline text-slate-300">
+              3NF Fan-Out: <span id="topo-3nf-rows-s" class="text-sky-400 font-semibold tabular-nums">0</span> rows/s
+            </span>
+          </div>
+
+          <!-- Visual Pipeline Flow -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch">
+            <!-- Stage 1: Kafka Consumers -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-sky-400 font-semibold">1. Consumers</span>
+                  <span class="text-xs font-mono text-white font-semibold tabular-nums" id="topo-consumers">4 thd</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">rdkafka poll loops; offset safe on flush.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-borderline/70 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Ch 1→2 Q:</span>
+                  <span id="q-raw" class="text-slate-200 tabular-nums">0 / 4096</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage 2: DoNotStore Gate -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-purple-400 font-semibold">2. DoNotStore</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300">GATE</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Immediate drop when flag is <code class="text-slate-300">true</code>.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-borderline/70 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Dropped:</span>
+                  <span id="topo-dropped" class="text-purple-300 tabular-nums">0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage 3: Processing Workers -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-indigo-400 font-semibold">3. Workers</span>
+                  <span class="text-xs font-mono text-white font-semibold tabular-nums" id="topo-workers">16 thd</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Fixed fast-path & dynamic 3NF + i64 keys.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-borderline/70 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Ch 3→4 Q:</span>
+                  <span id="q-batch" class="text-slate-200 tabular-nums">0 / 2048</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage 4: Single SQL Writer -->
+            <div class="bg-gradient-to-b from-orange-500/10 to-panel2 border border-orange-500/35 rounded-xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase text-orange-400 font-semibold">4. SQL Writer</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-200 border border-orange-500/30">SINGLE</span>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-1">1 dedicated writer • sequential TVP procs.</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-orange-500/20 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Locks:</span>
+                  <span class="text-emerald-300">0 concurrent</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Microbatch Buffer & Flush Trigger Gauge -->
+          <div class="bg-panel2/80 border border-borderline rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-white">Single-Writer Microbatch Accumulator</span>
+                <span id="writer-state-badge" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  ACCUMULATING
+                </span>
+              </div>
+              <div class="font-mono text-[11px] text-slate-400 tabular-nums">
+                Target: <strong id="cfg-min-batch-label" class="text-slate-200">250</strong> rows or <strong id="cfg-max-wait-label" class="text-slate-200">120</strong> ms
+              </div>
+            </div>
+
+            <!-- Batch Size Progress -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span class="text-slate-400">Buffered Batch Rows</span>
+                <span id="batch-fill-text" class="text-sky-300 tabular-nums">0 / 250 (0%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-borderline">
+                <div id="batch-size-bar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Timer Progress -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span class="text-slate-400">Batch Dwell Timer</span>
+                <span id="batch-timer-text" class="text-amber-300 tabular-nums">0 ms / 120 ms</span>
+              </div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-borderline">
+                <div id="batch-timer-bar" class="h-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Flush Reason Breakdown -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono text-slate-400">
+              <div>Flush triggers: <span class="text-sky-300 tabular-nums" id="flush-reason-size">0</span> by size • <span class="text-amber-300 tabular-nums" id="flush-reason-timer">0</span> by timer</div>
+              <div>Last SP: <span id="last-sp-name" class="text-slate-200">usp_IngestPaymentGraph</span> (<span id="last-sp-rows" class="text-emerald-300">0</span> rows)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key Generator Status Card (5 cols) -->
+        <div class="xl:col-span-5 bg-panel border border-borderline rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold text-white">Global Monotonic <code class="text-sky-400 font-mono text-sm">bigint</code> (<code class="text-orange-400 font-mono text-sm">i64</code>) Key Generator</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Keys are generated in Rust (never DB IDENTITY) and remain unique across all 3NF tables with monotonic gaps.</p>
+              </div>
+            </div>
+
+            <!-- Mode Selector / Emergency Switch -->
+            <div class="bg-panel2 border border-borderline rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-slate-300">Key Dispenser Mode</span>
+                <span id="key-dispenser-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                  PRIMARY: IN-MEMORY ATOMIC_I64
+                </span>
+              </div>
+              <p id="key-mode-desc" class="text-[11px] text-slate-400 leading-relaxed">
+                Atomic <code class="text-slate-300">AtomicI64</code> stepping through a pre-reserved 100,000-key block. Zero SQL round-trips during normal ingestion.
+              </p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="btn-toggle-key-mode" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition border flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-500/35">
+                  Switch to Emergency SQL Block Mode
+                </button>
+                <button id="btn-reserve-block" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-panel hover:bg-slate-800 text-slate-200 border border-borderline transition">
+                  Reserve New Block
+                </button>
+              </div>
+            </div>
+
+            <!-- Key Telemetry Readout -->
+            <div class="grid grid-cols-2 gap-2.5 font-mono text-xs">
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">Latest Issued i64</div>
+                <div id="key-latest-val" class="text-sm font-semibold text-white mt-1 tabular-nums truncate">0</div>
+              </div>
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">Current Block End</div>
+                <div id="key-block-end" class="text-sm font-semibold text-sky-300 mt-1 tabular-nums truncate">0</div>
+              </div>
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">SQL Dispenser Source</div>
+                <div id="key-sql-source" class="text-xs font-medium text-slate-200 mt-1 truncate">dbo.KeyBlockSeq (IDENTITY)</div>
+              </div>
+              <div class="bg-panel2 border border-borderline rounded-xl p-3">
+                <div class="text-[10px] uppercase text-slate-400">Blocks Reserved</div>
+                <div id="key-blocks-count" class="text-sm font-semibold text-emerald-300 mt-1 tabular-nums">1</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sample Cross-Table Keys Preview -->
+          <div class="bg-[#0a0f1a] border border-borderline rounded-xl p-3">
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1.5">
+              <span>Cross-Table Monotonic Sample (Shared Key Space)</span>
+              <span class="text-emerald-400">strictly ↑ w/ gaps</span>
+            </div>
+            <div id="recent-keys-strip" class="flex flex-wrap gap-1.5 font-mono text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Activity / Flush & Event Log Stream -->
+      <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Live Ingestion & Single-Writer Event Stream</h2>
+            <p class="text-xs text-slate-400">Real-time view of microbatch TVP stored-proc flushes, <code class="text-slate-300">DoNotStore</code> drops, dynamic overrides, and key block events.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-log-filter="ALL" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30">ALL</button>
+            <button data-log-filter="BATCH" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">BATCH</button>
+            <button data-log-filter="DNS" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">DoNotStore</button>
+            <button data-log-filter="OVERRIDE" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">OVERRIDE</button>
+            <button data-log-filter="KEY" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 bg-panel2 border border-borderline">KEY</button>
+            <button id="btn-clear-logs" class="px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-rose-300 bg-panel2 border border-borderline ml-1">Clear</button>
+          </div>
+        </div>
+
+        <div id="event-log-list" class="bg-[#080c14] border border-borderline rounded-xl divide-y divide-borderline/60 max-h-[340px] overflow-y-auto font-mono text-xs"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: MESSAGE TYPES & DYNAMIC MAPPINGS MANAGER
+    ========================================================== -->
+    <section id="view-mappings" class="hidden space-y-6">
+
+      <!-- Top Bar: Search, Filter, New Type -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-panel border border-borderline rounded-2xl p-4">
+        <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
+          <div class="relative flex-1 min-w-[220px] max-w-md">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="mapping-search" type="text" placeholder="Filter message types, stored procs, or TVPs..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <select id="mapping-mode-filter" class="px-3 py-2 rounded-xl bg-panel2 border border-borderline text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+            <option value="ALL">All Execution Modes</option>
+            <option value="fixed">Fixed Fast-Path Only</option>
+            <option value="dynamic">Dynamic Mapping / Override</option>
+          </select>
+        </div>
+
+        <button id="btn-new-mapping" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition flex items-center gap-2 shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Message Type
+        </button>
+      </div>
+
+      <!-- Split Grid: Message Types Table (5 cols) + Mapping Editor & Dry-Run Tester (7 cols) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Message Types List -->
+        <div class="xl:col-span-5 bg-panel border border-borderline rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-borderline flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Configured Message Types</span>
+            <span id="mapping-total-count" class="text-xs font-mono text-slate-400 tabular-nums">0 types</span>
+          </div>
+          <div id="mapping-list" class="divide-y divide-borderline/80 max-h-[760px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Right: Mapping Editor + Live Dry-Run Payload Tester -->
+        <div class="xl:col-span-7 space-y-6">
+
+          <!-- Editor Card -->
+          <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline pb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="editor-title" class="text-base font-bold text-white font-mono">CardTransaction.v2</h2>
+                  <span id="editor-mode-pill" class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">FIXED FAST-PATH</span>
+                </div>
+                <p id="editor-subtitle" class="text-xs text-slate-400 mt-0.5">Edit extraction rules, 3NF nested array fan-out, TVP targets, or toggle dynamic override.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-delete-mapping" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300 hover:bg-rose-500/15 border border-rose-500/30 transition">
+                  Delete
+                </button>
+                <button id="btn-save-mapping" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-sm">
+                  Save Config to Disk
+                </button>
+              </div>
+            </div>
+
+            <!-- Form Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="edit-type-name" class="block text-xs font-medium text-slate-300 mb-1">Message Type Attribute (`type`)</label>
+                <input id="edit-type-name" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div>
+                <label for="edit-exec-mode" class="block text-xs font-medium text-slate-300 mb-1">Execution Mode</label>
+                <select id="edit-exec-mode" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm text-white focus:outline-none focus:border-sky-500">
+                  <option value="fixed">Fixed Rust Struct (Fast-Path)</option>
+                  <option value="dynamic">Dynamic Config Rules (JSONPath → 3NF)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="edit-dns-path" class="block text-xs font-medium text-slate-300 mb-1">DoNotStore Flag Path</label>
+                <input id="edit-dns-path" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-slate-200 focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div>
+                <label for="edit-stored-proc" class="block text-xs font-medium text-slate-300 mb-1">Target SQL Stored Procedure</label>
+                <input id="edit-stored-proc" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-emerald-300 focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+
+            <!-- Dynamic Override Helper Notice -->
+            <div id="fixed-override-callout" class="bg-panel2/90 border border-borderline rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="text-slate-300">
+                <span class="font-semibold text-white">Production Hot-Override:</span>
+                Even when a fixed Rust struct exists, switching to <code class="text-amber-300">Dynamic Config Rules</code> lets you adapt to an upstream payload change immediately without recompiling.
+              </div>
+              <button id="btn-quick-override" class="px-3 py-1 rounded-lg font-mono text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 transition shrink-0">
+                Toggle Override
+              </button>
+            </div>
+
+            <!-- 3NF Target Mappings & JSONPath Extraction Rules (JSON editor for clarity & power) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-medium text-slate-300">3NF Target Tables, TVPs & JSONPath Extraction Rules (JSON)</label>
+                <button id="btn-format-rules" type="button" class="text-[11px] font-mono text-sky-400 hover:text-sky-300">Format JSON</button>
+              </div>
+              <textarea id="edit-rules-json" rows="12" class="w-full px-3.5 py-2.5 rounded-xl bg-[#080c14] border border-borderline text-slate-200 code-editor focus:outline-none focus:border-sky-500"></textarea>
+              <p id="rules-validation-msg" class="text-[11px] font-mono text-slate-400 mt-1.5">
+                Defines root & nested array sources (e.g. <code class="text-slate-300">$.payments[*]</code>), TVP type names, and column extraction paths.
+              </p>
+            </div>
+          </div>
+
+          <!-- Live Dry-Run Payload Tester -->
+          <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-semibold text-white">Dry-Run Payload Transform & 3NF Preview</h3>
+                <p class="text-xs text-slate-400">Test sample JSON payloads (including nested arrays or <code class="text-slate-300">DoNotStore: true</code>) against the edited rules without writing to SQL or reserving keys.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btn-sample-nested" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-panel2 hover:bg-slate-800 text-sky-300 border border-borderline">Sample: Nested 3NF</button>
+                <button id="btn-sample-dns" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-panel2 hover:bg-slate-800 text-purple-300 border border-borderline">Sample: DoNotStore=true</button>
+                <button id="btn-run-dry-run" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+                  Test Transform
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <label for="dryrun-input" class="block text-[11px] font-mono uppercase text-slate-400 mb-1.5">Input Kafka JSON Payload</label>
+                <textarea id="dryrun-input" rows="11" class="w-full px-3 py-2.5 rounded-xl bg-[#080c14] border border-borderline text-emerald-200 code-editor focus:outline-none focus:border-sky-500"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1.5">Output: 3NF Rows + Assigned i64 Keys + TVPs</label>
+                <pre id="dryrun-output" class="w-full h-[268px] overflow-auto px-3 py-2.5 rounded-xl bg-[#080c14] border border-borderline text-sky-200 code-editor"></pre>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: RUNTIME & THREADING CONFIG
+    ========================================================== -->
+    <section id="view-runtime" class="hidden space-y-6">
+      <form id="runtime-config-form" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Card 1: Kafka Consumers, Worker Pool & Bounded Channels -->
+        <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+          <div class="border-b border-borderline pb-3">
+            <h2 class="text-base font-semibold text-white">Kafka Consumers, Worker Pool & Channels</h2>
+            <p class="text-xs text-slate-400">Configure thread/task counts and bounded channel capacities for backpressure control.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-consumers" class="block text-xs font-medium text-slate-300 mb-1">Kafka Consumer Threads (1–16)</label>
+              <input id="cfg-consumers" type="number" min="1" max="16" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="cfg-workers" class="block text-xs font-medium text-slate-300 mb-1">Processing Worker Threads (1–64)</label>
+              <input id="cfg-workers" type="number" min="1" max="64" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="cfg-raw-cap" class="block text-xs font-medium text-slate-300 mb-1">Raw Message Channel Capacity</label>
+              <input id="cfg-raw-cap" type="number" min="64" max="262144" step="64" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="cfg-batch-cap" class="block text-xs font-medium text-slate-300 mb-1">Writer Batch Channel Capacity</label>
+              <input id="cfg-batch-cap" type="number" min="64" max="131072" step="64" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-300 mb-1">Kafka Topic & Consumer Group</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="cfg-topic" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-sky-300 focus:outline-none focus:border-sky-500" />
+                <input id="cfg-group" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-slate-200 focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Single SQL Writer Microbatch & Key Dispenser -->
+        <div class="bg-panel border border-borderline rounded-2xl p-5 space-y-4">
+          <div class="border-b border-borderline pb-3">
+            <h2 class="text-base font-semibold text-white">Single SQL Writer & Key Generator</h2>
+            <p class="text-xs text-slate-400">Sequential 1-writer TVP microbatch thresholds and monotonic <code class="text-slate-300">i64</code> block allocation.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-min-batch" class="block text-xs font-medium text-slate-300 mb-1">Min Batch Size (rows)</label>
+              <input id="cfg-min-batch" type="number" min="1" max="50000" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="cfg-max-wait" class="block text-xs font-medium text-slate-300 mb-1">Max Batch Wait Time (ms)</label>
+              <input id="cfg-max-wait" type="number" min="10" max="60000" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="cfg-key-mode" class="block text-xs font-medium text-slate-300 mb-1">Key Generator Mode</label>
+              <select id="cfg-key-mode" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="in_memory_block">Primary: In-Memory Block (AtomicI64)</option>
+                <option value="sql_emergency_block">Emergency: SQL Identity/Sequence Block</option>
+              </select>
+            </div>
+            <div>
+              <label for="cfg-block-size" class="block text-xs font-medium text-slate-300 mb-1">Key Block Reservation Size</label>
+              <input id="cfg-block-size" type="number" min="100" max="10000000" step="100" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-sm font-mono text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="cfg-sql-conn" class="block text-xs font-medium text-slate-300 mb-1">SQL Server Connection String (tiberius TDS — Single Writer)</label>
+              <input aria-describedby="sql-password-note" id="cfg-sql-conn" type="text" class="w-full px-3 py-2 rounded-xl bg-panel2 border border-borderline text-xs font-mono text-emerald-300 focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-borderline flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-400">
+              Saves to <code class="text-slate-300 font-mono">service.json</code> • Restart required to rebind threads/SQL.
+            </span>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition shadow-sm">
+              Save Runtime Config
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </section>
+
+    <section id="view-deadletters" class="hidden space-y-4"><div class="flex justify-between"><h2 class="text-lg font-semibold text-white">Dead letters & dependency health</h2><button id="btn-dlq-refresh" class="text-sky-400">Refresh</button></div><pre id="health-details" class="bg-panel border border-borderline rounded-xl p-4 text-xs overflow-auto"></pre><div id="deadletter-list" class="space-y-3"></div></section>
+  </main>
+
+  <!-- =========================================================
+       MOCK API & APPLICATION LOGIC
+  ========================================================== -->
+  <script src="/app.js" defer></script>
+</body>
+</html>

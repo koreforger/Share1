@@ -1,0 +1,20 @@
+{
+    "auth_file":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\partial-admin-84dd2bb4641f4e05951a29e29c189c69\\auth.json",
+    "format_version":  1,
+    "snapshot_root":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\partial-admin-84dd2bb4641f4e05951a29e29c189c69\\partial\\snapshots",
+    "refresh_seconds":  0,
+    "runtime_policy":  {
+                           "sql_connect_timeout_seconds":  1,
+                           "lease_check_timeout_seconds":  2,
+                           "metadata_poll_seconds":  1,
+                           "dataset_overrides":  {
+                                                     "2":  {
+                                                               "readiness_required":  false,
+                                                               "enabled":  false
+                                                           }
+                                                 }
+                       },
+    "data_dir":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\partial-admin-84dd2bb4641f4e05951a29e29c189c69\\partial\\data",
+    "listen":  "127.0.0.1:17253",
+    "ignore_environment":  true
+}

@@ -1,0 +1,75 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "D DCS CACHE CONTROL" [ref=e5] [cursor=pointer]:
+      - /url: /admin
+      - generic [ref=e6]: D
+      - generic [ref=e7]:
+        - text: DCS
+        - generic [ref=e8]: CACHE CONTROL
+    - generic [ref=e9]: WORKSPACE
+    - navigation "Main navigation" [ref=e10]:
+      - button "◫ Overview" [ref=e11] [cursor=pointer]:
+        - generic [ref=e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=e13] [cursor=pointer]:
+        - generic [ref=e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [ref=e15] [cursor=pointer]:
+        - generic [ref=e16]: ↻
+        - text: Operations
+    - generic [ref=e17]:
+      - text: Immutable snapshots
+      - paragraph [ref=e19]: Rust service · Vue 3 console
+  - main [ref=e20]:
+    - generic [ref=e21]:
+      - generic [ref=e22]: Workspace / Query explorer
+      - generic [ref=e23]:
+        - text: Connected
+        - generic [ref=e47]: Updated 1:31:36 PM
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]: SERVICE WORKSPACE
+        - heading "Query explorer" [level=1] [ref=e186]
+        - paragraph [ref=e29]: Inspect a lookup against the active immutable generation.
+      - button "↻ Refresh" [ref=e30] [cursor=pointer]
+    - generic [ref=e31]:
+      - generic [ref=e32]:
+        - strong [ref=e33]: synthetic-ui
+        - paragraph [ref=e34]: "Access: administrator · datasets 1, 2, 3"
+      - generic [ref=e35]:
+        - generic [ref=e36]: Bearer token
+        - textbox "Bearer token" [ref=e37]:
+          - /placeholder: Bearer token · held in memory only
+          - text: ui-fixture-only-admin
+        - button "Reconnect" [ref=e48] [cursor=pointer]
+        - button "Disconnect" [ref=e49] [cursor=pointer]
+    - generic [ref=e187]:
+      - generic [ref=e188]:
+        - generic [ref=e189]:
+          - heading "Run a lookup" [level=2] [ref=e190]
+          - paragraph [ref=e191]: REST lookup · exact Int64 account numbers supported
+        - generic [ref=e204]: 5.20 ms browser round trip
+      - generic [ref=e192]:
+        - generic [ref=e193]:
+          - text: Dataset
+          - combobox "Dataset" [ref=e194]:
+            - option "wealth_clients"
+            - option "geo_locations" [disabled]
+            - option "payment_frequency" [selected]
+        - generic [ref=e195]:
+          - text: Operation
+          - combobox "Operation" [ref=e196]:
+            - option "Exists" [selected]
+            - option "Fetch value"
+        - generic [ref=e197]:
+          - text: account number
+          - textbox "account number" [ref=e198]: "10000000001"
+        - button "Run lookup →" [ref=e200] [cursor=pointer]
+      - generic [ref=e201]:
+        - generic [ref=e202]: RESPONSE
+        - generic [ref=e203]: "{ \"cluster_id\": \"94ac8eec-9aeb-4140-b0ce-8e9fe4b5322b\", \"results\": [ { \"dataset_id\": 1, \"error\": \"dataset has no validated snapshot\", \"freshness_unknown\": true, \"generation\": 0, \"snapshot_created_unix_ms\": null, \"source_read_unix_ms\": null, \"stale\": false, \"status\": \"dataset_unavailable\", \"value\": null } ] }"
+    - generic [ref=e44]:
+      - text: DCS CACHE
+      - generic [ref=e45]: Snapshot-backed lookups. Independently refreshed datasets.
+      - link "Liveness ↗" [ref=e46] [cursor=pointer]:
+        - /url: /health/live

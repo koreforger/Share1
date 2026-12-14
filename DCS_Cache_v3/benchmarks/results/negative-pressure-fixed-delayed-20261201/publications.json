@@ -1,0 +1,20 @@
+[
+  {
+    "Phase": 1,
+    "RequestedAtSeconds": 20,
+    "ActiveAtSeconds": 20.2884729,
+    "Generation": 2
+  },
+  {
+    "Phase": 2,
+    "RequestedAtSeconds": 60,
+    "ActiveAtSeconds": 60.2996045,
+    "Generation": 3
+  },
+  {
+    "Phase": 3,
+    "RequestedAtSeconds": 100,
+    "ActiveAtSeconds": 100.3060443,
+    "Generation": 4
+  }
+]

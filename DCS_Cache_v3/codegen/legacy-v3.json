@@ -1,0 +1,20 @@
+{
+  "contract_version": 1,
+  "datasets": [
+    { "id": 1, "name": "wealth_clients", "schema_version": 1, "kind": "int64_set", "key": "WealthClientsKey", "value": null },
+    { "id": 2, "name": "geo_locations", "schema_version": 1, "kind": "spatial_set", "key": "GeoLocationKey", "value": null },
+    { "id": 3, "name": "payment_frequency", "schema_version": 1, "kind": "fixed_map", "key": "WealthClientsKey", "value": "PaymentFrequencyValue" }
+  ],
+  "records": [
+    { "name": "WealthClientsKey", "fields": [{ "name": "account_number", "type": "i64" }] },
+    { "name": "GeoLocationKey", "fields": [{ "name": "latitude", "type": "f64" }, { "name": "longitude", "type": "f64" }, { "name": "accurate", "type": "bool" }] },
+    { "name": "PaymentFrequencyValue", "fields": [{ "name": "profile", "type": "i32" }, { "name": "nid", "type": "i64" }, { "name": "exception_code", "type": "i32" }, { "name": "payments_in_window", "type": "i32" }, { "name": "session_guid", "type": "uuid" }] }
+  ],
+  "operations": [
+    { "name": "WealthClientsExists", "wire_name": "wealth_clients_exists", "dataset_id": 1, "fields": [{ "name": "account_number", "type": "i64" }] },
+    { "name": "GeoLocationsExists", "wire_name": "geo_locations_exists", "dataset_id": 2, "fields": [{ "name": "latitude", "type": "f64" }, { "name": "longitude", "type": "f64" }, { "name": "accurate", "type": "bool" }] },
+    { "name": "GeoLocationsIsCloseTo", "wire_name": "geo_locations_is_close_to", "dataset_id": 2, "fields": [{ "name": "latitude", "type": "f64" }, { "name": "longitude", "type": "f64" }, { "name": "distance_metres", "type": "f64" }] },
+    { "name": "PaymentFrequencyExists", "wire_name": "payment_frequency_exists", "dataset_id": 3, "fields": [{ "name": "account_number", "type": "i64" }] },
+    { "name": "PaymentFrequencyFetch", "wire_name": "payment_frequency_fetch", "dataset_id": 3, "fields": [{ "name": "account_number", "type": "i64" }] }
+  ]
+}

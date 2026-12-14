@@ -1,0 +1,192 @@
+{
+  "contract_version": 1,
+  "datasets": [
+    {
+      "id": 1,
+      "name": "wealth_clients",
+      "schema_version": 2,
+      "kind": "int64_set",
+      "key": "WealthClientsKey",
+      "value": null,
+      "compatible_schemas": [
+        {
+          "schema_version": 1,
+          "layout_fingerprint": "093031fdd22c1c24b05df077981dde61bd6ea691623b6d47fc6015d2345dd130"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "geo_locations",
+      "schema_version": 2,
+      "kind": "spatial_set",
+      "key": "GeoLocationKey",
+      "value": null,
+      "compatible_schemas": [
+        {
+          "schema_version": 1,
+          "layout_fingerprint": "aba7ff6315bc63d3c054644b5da67b3d125e2bcffeded499d54001686d7bfe4a"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "payment_frequency",
+      "schema_version": 2,
+      "kind": "fixed_map",
+      "key": "WealthClientsKey",
+      "value": "PaymentFrequencyValue",
+      "compatible_schemas": [
+        {
+          "schema_version": 1,
+          "layout_fingerprint": "28fe269ccfe8171ce6e24cec730894965780186ba5886ef1e4c0fa07dee64cda"
+        }
+      ]
+    },
+    {
+      "value": null,
+      "key": "WealthClientsKey",
+      "kind": "int64_set",
+      "name": "audit_accounts",
+      "id": 17,
+      "schema_version": 1
+    }
+  ],
+  "records": [
+    {
+      "name": "WealthClientsKey",
+      "fields": [
+        {
+          "name": "account_number",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "GeoLocationKey",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": "f64"
+        },
+        {
+          "name": "longitude",
+          "type": "f64"
+        },
+        {
+          "name": "accurate",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "PaymentFrequencyValue",
+      "fields": [
+        {
+          "name": "profile",
+          "type": "i32"
+        },
+        {
+          "name": "nid",
+          "type": "i64"
+        },
+        {
+          "name": "exception_code",
+          "type": "i32"
+        },
+        {
+          "name": "payments_in_window",
+          "type": "i32"
+        },
+        {
+          "name": "session_guid",
+          "type": "uuid"
+        }
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "name": "WealthClientsExists",
+      "wire_name": "wealth_clients_exists",
+      "dataset_id": 1,
+      "fields": [
+        {
+          "name": "account_number",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "GeoLocationsExists",
+      "wire_name": "geo_locations_exists",
+      "dataset_id": 2,
+      "fields": [
+        {
+          "name": "latitude",
+          "type": "f64"
+        },
+        {
+          "name": "longitude",
+          "type": "f64"
+        },
+        {
+          "name": "accurate",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "GeoLocationsIsCloseTo",
+      "wire_name": "geo_locations_is_close_to",
+      "dataset_id": 2,
+      "fields": [
+        {
+          "name": "latitude",
+          "type": "f64"
+        },
+        {
+          "name": "longitude",
+          "type": "f64"
+        },
+        {
+          "name": "distance_metres",
+          "type": "f64"
+        }
+      ]
+    },
+    {
+      "name": "PaymentFrequencyExists",
+      "wire_name": "payment_frequency_exists",
+      "dataset_id": 3,
+      "fields": [
+        {
+          "name": "account_number",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "PaymentFrequencyFetch",
+      "wire_name": "payment_frequency_fetch",
+      "dataset_id": 3,
+      "fields": [
+        {
+          "name": "account_number",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "account_number",
+          "type": "i64"
+        }
+      ],
+      "dataset_id": 17,
+      "name": "AuditAccountsExists",
+      "wire_name": "audit_accounts_exists"
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+[
+  {
+    "Mode": "mmap",
+    "Concurrency": 1,
+    "OpsPerSecond": 1589455.6677575766,
+    "P99BatchMs": 0.012520709541434973,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap",
+    "Concurrency": 2,
+    "OpsPerSecond": 3052462.147876133,
+    "P99BatchMs": 0.011913025513165806,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap",
+    "Concurrency": 4,
+    "OpsPerSecond": 5665916.124134566,
+    "P99BatchMs": 0.011678291847040296,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap",
+    "Concurrency": 8,
+    "OpsPerSecond": 8476850.6533806,
+    "P99BatchMs": 0.01605695851625377,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap",
+    "Concurrency": 16,
+    "OpsPerSecond": 10740721.694831554,
+    "P99BatchMs": 0.030658618492940683,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap",
+    "Concurrency": 32,
+    "OpsPerSecond": 10090041.224208057,
+    "P99BatchMs": 0.8680288749290173,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap",
+    "Concurrency": 64,
+    "OpsPerSecond": 8295624.636000452,
+    "P99BatchMs": 1.4275879099876054,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap-direct",
+    "Concurrency": 1,
+    "OpsPerSecond": 1748979.134370645,
+    "P99BatchMs": 0.011562665195089401,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap-direct",
+    "Concurrency": 2,
+    "OpsPerSecond": 2771356.6686570616,
+    "P99BatchMs": 0.013558134286164345,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap-direct",
+    "Concurrency": 4,
+    "OpsPerSecond": 2693498.6923345565,
+    "P99BatchMs": 0.025631135889277096,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap-direct",
+    "Concurrency": 8,
+    "OpsPerSecond": 2170111.534773046,
+    "P99BatchMs": 0.05971516335249862,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap-direct",
+    "Concurrency": 16,
+    "OpsPerSecond": 2296326.9216233897,
+    "P99BatchMs": 0.05569741099866133,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap-direct",
+    "Concurrency": 32,
+    "OpsPerSecond": 2318581.5114319166,
+    "P99BatchMs": 0.05405935838037751,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "mmap-direct",
+    "Concurrency": 64,
+    "OpsPerSecond": 2306592.5995577634,
+    "P99BatchMs": 0.0551459514838231,
+    "HttpLookups": 0,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-binary",
+    "Concurrency": 1,
+    "OpsPerSecond": 155193.44681836685,
+    "P99BatchMs": 0.12346529851905542,
+    "HttpLookups": 124157,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-binary",
+    "Concurrency": 2,
+    "OpsPerSecond": 275317.33705234714,
+    "P99BatchMs": 0.1615183996620039,
+    "HttpLookups": 220257,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-binary",
+    "Concurrency": 4,
+    "OpsPerSecond": 438112.6547576907,
+    "P99BatchMs": 0.20920772714563995,
+    "HttpLookups": 350495,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-binary",
+    "Concurrency": 8,
+    "OpsPerSecond": 627311.4311717704,
+    "P99BatchMs": 0.7703315525635391,
+    "HttpLookups": 501859,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-binary",
+    "Concurrency": 16,
+    "OpsPerSecond": 754121.7281061204,
+    "P99BatchMs": 1.1816714953262257,
+    "HttpLookups": 603323,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-binary",
+    "Concurrency": 32,
+    "OpsPerSecond": 721550.2430105902,
+    "P99BatchMs": 2.1044394709797545,
+    "HttpLookups": 577267,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-binary",
+    "Concurrency": 64,
+    "OpsPerSecond": 717360.4859806817,
+    "P99BatchMs": 3.359239796057278,
+    "HttpLookups": 573936,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-json",
+    "Concurrency": 1,
+    "OpsPerSecond": 110459.35838348768,
+    "P99BatchMs": 0.1664125686901623,
+    "HttpLookups": 88369,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-json",
+    "Concurrency": 2,
+    "OpsPerSecond": 196940.512790321,
+    "P99BatchMs": 0.18020096590693574,
+    "HttpLookups": 157555,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-json",
+    "Concurrency": 4,
+    "OpsPerSecond": 341517.4874230744,
+    "P99BatchMs": 0.2477656383360414,
+    "HttpLookups": 273219,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-json",
+    "Concurrency": 8,
+    "OpsPerSecond": 502934.7768004043,
+    "P99BatchMs": 0.7043448163774058,
+    "HttpLookups": 402357,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-json",
+    "Concurrency": 16,
+    "OpsPerSecond": 735246.7112216039,
+    "P99BatchMs": 1.102166338423549,
+    "HttpLookups": 588218,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-json",
+    "Concurrency": 32,
+    "OpsPerSecond": 669995.9920344496,
+    "P99BatchMs": 2.0629736996174435,
+    "HttpLookups": 536202,
+    "Passed": true,
+    "Memory": null
+  },
+  {
+    "Mode": "rest-json",
+    "Concurrency": 64,
+    "OpsPerSecond": 532943.90176636,
+    "P99BatchMs": 3.938972848034605,
+    "HttpLookups": 427565,
+    "Passed": true,
+    "Memory": null
+  }
+]

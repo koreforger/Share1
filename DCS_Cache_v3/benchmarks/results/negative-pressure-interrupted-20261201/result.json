@@ -1,0 +1,6 @@
+{
+  "Passed": false,
+  "Interrupted": true,
+  "FailureKind": "TaskCanceledException",
+  "Note": "Incomplete scenario is not acceptance; preserve partial publications and progress evidence."
+}

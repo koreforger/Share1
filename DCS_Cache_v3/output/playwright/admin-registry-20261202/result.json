@@ -1,0 +1,16 @@
+{
+  "Passed": true,
+  "Scope": "Synthetic six-cache file-mode embedded UI; no browser SQL CRUD or soak claim",
+  "Checks": [
+    "Authenticated six-cache overview and degraded read-ready state",
+    "Dataset17 existence lookup found",
+    "Dataset29 typed value fetch found",
+    "Dataset29 generated mutation fields and standalone write refusal",
+    "Reload29 pending-to-active with only its generation advancing",
+    "Restart retained generation2 and operation history",
+    "Desktop and390px mobile screenshots inspected; grid sizing corrected"
+  ],
+  "BrowserClosed": true,
+  "OwnedServiceStopped": true,
+  "Utc": "2026-12-02T10:16:22.4357044Z"
+}

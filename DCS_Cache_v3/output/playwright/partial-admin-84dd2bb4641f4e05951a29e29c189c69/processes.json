@@ -1,0 +1,19 @@
+{
+    "Evidence":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\partial-admin-84dd2bb4641f4e05951a29e29c189c69",
+    "Processes":  [
+                      {
+                          "Phase":  "partial",
+                          "Endpoint":  "http://127.0.0.1:17253",
+                          "Pid":  12800,
+                          "Directory":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\partial-admin-84dd2bb4641f4e05951a29e29c189c69\\partial",
+                          "Executable":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\target\\debug\\dcs-cache-service.exe"
+                      },
+                      {
+                          "Phase":  "sql-outage",
+                          "Endpoint":  "http://127.0.0.1:17254",
+                          "Pid":  19688,
+                          "Directory":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\partial-admin-84dd2bb4641f4e05951a29e29c189c69\\sql-outage",
+                          "Executable":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\target\\debug\\dcs-cache-service.exe"
+                      }
+                  ]
+}

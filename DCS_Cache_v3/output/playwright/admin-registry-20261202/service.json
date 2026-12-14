@@ -1,0 +1,16 @@
+{
+    "auth_file":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\admin-registry-20261202\\auth.json",
+    "format_version":  1,
+    "snapshot_root":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\output\\playwright\\admin-registry-20261202\\snapshots",
+    "refresh_seconds":  0,
+    "runtime_policy":  {
+                           "dataset_overrides":  {
+                                                     "1":  {
+                                                               "desired_freshness_seconds":  1
+                                                           }
+                                                 }
+                       },
+    "data_dir":  "C:\\Users\\deric\\Downloads\\DCS_Cache_v3\\.local\\registry-sdk-test-02ea044d2f1b4c01a65a09d15cd3b217\\data",
+    "listen":  "127.0.0.1:17249",
+    "ignore_environment":  true
+}

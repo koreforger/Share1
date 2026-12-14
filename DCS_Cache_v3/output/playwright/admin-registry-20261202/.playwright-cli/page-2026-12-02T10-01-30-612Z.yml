@@ -1,0 +1,51 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "D DCS CACHE CONTROL" [ref=e5] [cursor=pointer]:
+      - /url: /admin
+      - generic [ref=e6]: D
+      - generic [ref=e7]:
+        - text: DCS
+        - generic [ref=e8]: CACHE CONTROL
+    - generic [ref=e9]: WORKSPACE
+    - navigation "Main navigation" [ref=e10]:
+      - button "◫ Overview" [ref=e11] [cursor=pointer]:
+        - generic [ref=e12]: ◫
+        - text: Overview
+      - button "⌕ Query explorer" [ref=e13] [cursor=pointer]:
+        - generic [ref=e14]: ⌕
+        - text: Query explorer
+      - button "↻ Operations" [ref=e15] [cursor=pointer]:
+        - generic [ref=e16]: ↻
+        - text: Operations
+    - generic [ref=e17]:
+      - text: Immutable snapshots
+      - paragraph [ref=e19]: Rust service · Vue 3 console
+  - main [ref=e20]:
+    - generic [ref=e21]:
+      - generic [ref=e22]: Workspace / Overview
+      - generic [ref=e23]: Disconnected
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]: SERVICE WORKSPACE
+        - heading "Cache overview" [level=1] [ref=e28]
+        - paragraph [ref=e29]: A live view of your datasets, generations and service health.
+      - button "↻ Refresh" [disabled] [ref=e30]
+    - generic [ref=e31]:
+      - generic [ref=e32]:
+        - strong [ref=e33]: Connect to the service
+        - paragraph [ref=e34]: Use a bearer token for protected APIs. Local anonymous reading may be enabled.
+      - generic [ref=e35]:
+        - generic [ref=e36]: Bearer token
+        - textbox "Bearer token" [ref=e37]:
+          - /placeholder: Bearer token · held in memory only
+        - button "Connect" [ref=e38] [cursor=pointer]
+    - alert [ref=e39]: valid bearer identity required
+    - generic [ref=e40]:
+      - generic [ref=e41]: ◫
+      - heading "Connect to inspect your cache" [level=2] [ref=e42]
+      - paragraph [ref=e43]: The console uses this service’s APIs and your current identity.
+    - generic [ref=e44]:
+      - text: DCS CACHE
+      - generic [ref=e45]: Snapshot-backed lookups. Independently refreshed datasets.
+      - link "Liveness ↗" [ref=e46] [cursor=pointer]:
+        - /url: /health/live

@@ -1,0 +1,25 @@
+# Root-level safety net. Each app (DCS_Cache_v3/, dcs-log-writer/) keeps its
+# own .gitignore for project-specific build output and local data; these
+# rules just catch OS/editor cruft and Rust build artifacts anywhere in the
+# repo, including in any app added later that doesn't have its own rules yet.
+
+# Rust build output
+**/target/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors / IDEs
+.vscode/
+.vs/
+.idea/
+*.swp
+*.swo
+*~
