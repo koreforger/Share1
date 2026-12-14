@@ -3,10 +3,13 @@
 *.log
 /dotnet/**/bin/
 /dotnet/**/obj/
+**/bin/
+**/obj/
 /dotnet/artifacts/
 /benchmarks/data*/
 /.local/
 /snapshots/
 /web/node_modules/
+/web/dist/
 /artifacts/
 
